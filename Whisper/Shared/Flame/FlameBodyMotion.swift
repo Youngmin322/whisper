@@ -9,13 +9,16 @@ struct FlameBodyPose: Equatable {
     var uniformScale: CGFloat = 1
     /// Volume-preserving squash (< 0) and stretch (> 0) around the base. The face follows it.
     var stretch: CGFloat = 0
+    /// Extra tilt of a separate face layer: it trails the body's turn, then catches up.
+    var faceLag: Double = 0
 
     static let rest = Self()
 
     func faded(by amount: CGFloat) -> Self {
         .init(tipBend: tipBend * amount, footPush: footPush * amount,
               baseCompression: baseCompression * amount, rotation: rotation * Double(amount),
-              uniformScale: 1 + (uniformScale - 1) * amount, stretch: stretch * amount)
+              uniformScale: 1 + (uniformScale - 1) * amount, stretch: stretch * amount,
+              faceLag: faceLag * Double(amount))
     }
 }
 

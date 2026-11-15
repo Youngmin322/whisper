@@ -30,6 +30,10 @@ struct AnimatedFlameCharacter: View {
         let appearance = FlameAppearance.resolve(emotion)
         let bounds = appearance.rigBounds(characterSize: size, canvasSize: canvasSize)
         let eyes = appearance.blinkEyes(characterSize: size, canvasSize: canvasSize)
+        let parts = appearance.parts
+        // A single flattened image carries its face, so it bends far less than a separate body.
+        let flex: CGFloat = parts == nil ? 0.5 : 1
+        let foot = UnitPoint(x: bounds.midX / canvasSize, y: bounds.maxY / canvasSize)
         ZStack {
             Ellipse()
                 .fill(Color.whisperTextSecondary.opacity(0.10))
@@ -37,37 +41,75 @@ struct AnimatedFlameCharacter: View {
                 .offset(y: size * 0.50)
                 .opacity(shadowOpacity)
 
-            FlameCharacter(emotion: emotion, size: size)
-                .frame(width: canvasSize, height: canvasSize)
-                .layerEffect(
-                    ShaderLibrary.flameBlink(
-                        ellipseArgument(eyes.first), guardArgument(eyes.first),
-                        ellipseArgument(eyes.last), guardArgument(eyes.last),
-                        .float(Float(pose.blinkScale))
-                    ),
-                    maxSampleOffset: .zero,
-                    isEnabled: pose.blinkScale < 1 && eyes.count == 2
-                )
-                .distortionEffect(
-                    ShaderLibrary.flameBodyWarp(
-                        .float4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height)),
-                        .float3(Float(pose.body.tipBend), Float(pose.body.footPush), Float(pose.body.baseCompression))
-                    ),
-                    maxSampleOffset: CGSize(width: size * 0.28, height: size * 0.12),
-                    isEnabled: pose.body.tipBend != 0 || pose.body.footPush != 0 || pose.body.baseCompression != 0
-                )
-                .scaleEffect(x: 1 / sqrt(1 + pose.body.stretch), y: 1 + pose.body.stretch,
-                             anchor: UnitPoint(x: bounds.midX / canvasSize, y: bounds.maxY / canvasSize))
-                .rotationEffect(.degrees(pose.body.rotation),
-                                anchor: UnitPoint(x: bounds.midX / canvasSize, y: bounds.maxY / canvasSize))
-                .scaleEffect(pose.body.uniformScale,
-                             anchor: UnitPoint(x: bounds.midX / canvasSize, y: bounds.maxY / canvasSize))
-                // Joy mirrors its motion, not the approved asymmetric artwork.
-                .scaleEffect(x: motionKind.mirrorsArtwork ? pose.facingScale : 0.94 + 0.06 * abs(pose.facingScale), y: 1)
-                .offset(x: pose.facing * pose.lead, y: -pose.lift - 1.5)
+            ZStack {
+                artwork(parts?.body ?? appearance.assetName)
+                    .modifier(BlinkEffect(eyes: eyes, scale: pose.blinkScale, isEnabled: parts == nil))
+                    .distortionEffect(
+                        ShaderLibrary.flameBodyWarp(
+                            .float4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height)),
+                            .float3(Float(pose.body.tipBend * flex), Float(pose.body.footPush), Float(pose.body.baseCompression))
+                        ),
+                        maxSampleOffset: CGSize(width: size * 0.28, height: size * 0.12),
+                        isEnabled: pose.body.tipBend != 0 || pose.body.footPush != 0 || pose.body.baseCompression != 0
+                    )
+                    .scaleEffect(x: 1 / sqrt(1 + pose.body.stretch * flex), y: 1 + pose.body.stretch * flex, anchor: foot)
+                    .rotationEffect(.degrees(pose.body.rotation), anchor: foot)
+                    .scaleEffect(pose.body.uniformScale, anchor: foot)
+
+                if let parts, let center = appearance.faceCenter(characterSize: size, canvasSize: canvasSize) {
+                    let pivot = UnitPoint(x: center.x / canvasSize, y: center.y / canvasSize)
+                    artwork(parts.face)
+                        .modifier(BlinkEffect(eyes: eyes, scale: pose.blinkScale, isEnabled: true))
+                        .rotationEffect(.degrees(pose.body.rotation + pose.body.faceLag), anchor: pivot)
+                        .scaleEffect(pose.body.uniformScale, anchor: pivot)
+                        .offset(faceShift(center: center, foot: CGPoint(x: bounds.midX, y: bounds.maxY)))
+                }
+            }
+            // Joy mirrors its motion, not the approved asymmetric artwork.
+            .scaleEffect(x: motionKind.mirrorsArtwork ? pose.facingScale : 0.94 + 0.06 * abs(pose.facingScale), y: 1)
+            .offset(x: pose.facing * pose.lead, y: -pose.lift - 1.5)
         }
         .frame(width: canvasSize, height: canvasSize)
         .accessibilityHidden(true)
+    }
+
+    private func artwork(_ asset: String) -> some View {
+        Image(asset)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size * 1.1)
+            .frame(width: canvasSize, height: canvasSize)
+    }
+
+    /// Where the body's squash, stretch, lean and scale carry the point the face sits on.
+    /// The face moves there without inheriting the squash itself.
+    private func faceShift(center: CGPoint, foot: CGPoint) -> CGSize {
+        let body = pose.body
+        let dx = (center.x - foot.x) / sqrt(1 + body.stretch)
+        let dy = (center.y - foot.y) * (1 + body.stretch)
+        let angle = body.rotation * .pi / 180
+        let x = (dx * CGFloat(cos(angle)) - dy * CGFloat(sin(angle))) * body.uniformScale
+        let y = (dx * CGFloat(sin(angle)) + dy * CGFloat(cos(angle))) * body.uniformScale
+        return CGSize(width: foot.x + x - center.x, height: foot.y + y - center.y)
+    }
+}
+
+/// Closes the eyes in place; the eye rectangles are canvas points shared by every layer.
+private struct BlinkEffect: ViewModifier {
+    let eyes: [FlameBlinkEye]
+    let scale: CGFloat
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        content.layerEffect(
+            ShaderLibrary.flameBlink(
+                ellipseArgument(eyes.first), guardArgument(eyes.first),
+                ellipseArgument(eyes.last), guardArgument(eyes.last),
+                .float(Float(scale))
+            ),
+            maxSampleOffset: .zero,
+            isEnabled: isEnabled && scale < 1 && eyes.count == 2
+        )
     }
 
     private func ellipseArgument(_ eye: FlameBlinkEye?) -> Shader.Argument {

@@ -47,6 +47,7 @@ struct FlameHopRun {
 enum FlameHopMotion {
     static let landingDuration: TimeInterval = 0.16
     static let turnDuration: TimeInterval = 0.10
+    static let faceDelay: TimeInterval = 0.06
 
     static func sample(
         run: FlameHopRun?, time: TimeInterval, size: CGSize,
@@ -78,7 +79,12 @@ enum FlameHopMotion {
         // Dust follows the landing, after the body has descended.
         let dustLife = hop.landingElapsed.map { min(1, $0 / landingDuration) } ?? 0
         let dust = hop.landingElapsed == nil ? 0 : profile.dust * (1 - dustLife)
-        var body = hop.body.faded(by: run.strength)
+        var body = hop.body
+        // A separate face follows the body's lean a beat late, then settles onto it.
+        let trailing = style.sample(stepElapsed: max(0, stepElapsed - faceDelay), stepDuration: run.stepDuration,
+                                    lean: lean, profile: profile)
+        body.faceLag = (trailing.body.rotation - hop.body.rotation) * 0.8
+        body = body.faded(by: run.strength)
         let lift = hop.lift * run.strength
         let turn = smoothstep((time - run.startedAt) / turnDuration)
         let facingScale = facing + (run.facing - facing) * CGFloat(turn)

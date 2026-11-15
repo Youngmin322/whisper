@@ -17,6 +17,27 @@ struct FlameAppearance {
         return Self(assetName: assetName)
     }
 
+    /// Separate body and face layers, when the artwork ships them as `<asset>Body` and `<asset>Face`.
+    /// Only the body deforms; the face rides on it rigidly, so expressions never squash.
+    @MainActor
+    var parts: (body: String, face: String)? {
+        let body = assetName + "Body", face = assetName + "Face"
+        if let cached = Self.partsCache[assetName] { return cached ? (body, face) : nil }
+        let available = UIImage(named: body) != nil && UIImage(named: face) != nil
+        Self.partsCache[assetName] = available
+        return available ? (body, face) : nil
+    }
+
+    @MainActor private static var partsCache: [String: Bool] = [:]
+
+    /// Centre of the face layer in canvas points, the pivot the face turns around.
+    @MainActor
+    func faceCenter(characterSize: CGFloat, canvasSize: CGFloat) -> CGPoint? {
+        guard let face = parts?.face else { return nil }
+        let rect = Self.visibleRect(of: face, characterSize: characterSize, canvasSize: canvasSize)
+        return CGPoint(x: rect.midX, y: rect.midY)
+    }
+
     /// Eyeball ellipses measured in the approved PNGs, padded to include their anti-aliased rims.
     /// Anxiety's brows overlap its eyes, so a guard line along each brow's lower edge keeps them intact.
     /// Calm's eyes are already closed, so it never blinks.
@@ -69,7 +90,12 @@ struct FlameAppearance {
     /// Reading alpha once also accommodates replacement PNGs with different transparent margins.
     @MainActor
     func rigBounds(characterSize: CGFloat, canvasSize: CGFloat) -> CGRect {
-        let geometry = Self.geometry(for: assetName)
+        Self.visibleRect(of: assetName, characterSize: characterSize, canvasSize: canvasSize)
+    }
+
+    @MainActor
+    private static func visibleRect(of asset: String, characterSize: CGFloat, canvasSize: CGFloat) -> CGRect {
+        let geometry = Self.geometry(for: asset)
         let frame = CGSize(width: characterSize, height: characterSize * 1.1)
         let scale = min(frame.width / geometry.imageSize.width, frame.height / geometry.imageSize.height)
         let fitted = CGSize(width: geometry.imageSize.width * scale, height: geometry.imageSize.height * scale)
