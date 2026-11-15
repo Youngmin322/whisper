@@ -18,6 +18,7 @@ struct FlameHomeScreen: View {
     @State private var collectionStartedAt: Date?
     @State private var collectionDay: JournalDay?
     @State private var collectionTask: Task<Void, Never>?
+    @State private var collectionFeedback = FlameCollectionFeedback()
     @State private var isTimeProposalPresented = false
 
     var body: some View {
@@ -115,6 +116,7 @@ struct FlameHomeScreen: View {
         .onDisappear {
             if !isJournalPresented {
                 collectionTask?.cancel()
+                collectionFeedback.cancel()
                 collectionStartedAt = nil
                 collectionDay = nil
             }
@@ -173,8 +175,10 @@ struct FlameHomeScreen: View {
     private func collect() {
         guard !records.isEmpty, collectionStartedAt == nil else { return }
         collectionDay = day
-        let duration = FlameCollectionMotion(count: records.count).duration
+        let motion = FlameCollectionMotion(count: records.count)
+        let duration = motion.duration
         collectionStartedAt = .now
+        collectionFeedback.play(reduceMotion ? motion.settledCues() : motion.cues)
         collectionTask = Task { @MainActor in
             do {
                 if !reduceMotion { try await Task.sleep(for: .seconds(duration)) }

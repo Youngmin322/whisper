@@ -9,9 +9,35 @@ struct FlameCollectionMotion {
     static let flightDuration: TimeInterval = 0.78
     static let mouthProgress: CGFloat = 0.72
 
+    /// A crowd of flames reads as a short run of drops, not a buzz.
+    static let maximumDropCues = 5
+
     private var staggerDuration: TimeInterval { min(0.44, Double(max(0, count - 1)) * 0.065) }
     var closingStartsAt: TimeInterval { Self.flightStart + staggerDuration + Self.flightDuration + 0.08 }
     var duration: TimeInterval { closingStartsAt + 0.30 + 0.24 }
+
+    /// What the hand feels, on the same clock as what the eye sees.
+    var cues: [FlameCollectionCue] {
+        let drops = min(count, Self.maximumDropCues)
+        let dropCues = (0..<drops).map { step in
+            let index = drops > 1 ? step * (count - 1) / (drops - 1) : 0
+            return FlameCollectionCue(time: mouthArrival(index: index), kind: .drop(step: step, of: drops))
+        }
+        return [FlameCollectionCue(time: 0.19, kind: .corkPop)] + dropCues + settledCues(at: closingStartsAt + 0.30)
+    }
+
+    /// Without the animation only the closed jar remains to be felt.
+    func settledCues(at time: TimeInterval = 0) -> [FlameCollectionCue] {
+        [FlameCollectionCue(time: time, kind: .corkSeat)]
+    }
+
+    private func flightDelay(index: Int) -> TimeInterval {
+        count > 1 ? staggerDuration * Double(index) / Double(count - 1) : 0
+    }
+
+    private func mouthArrival(index: Int) -> TimeInterval {
+        Self.flightStart + flightDelay(index: index) + Self.flightDuration * Double(Self.mouthProgress)
+    }
 
     func appearance(at elapsed: TimeInterval) -> CGFloat {
         smooth(elapsed / 0.20)
@@ -27,8 +53,7 @@ struct FlameCollectionMotion {
     }
 
     func flightProgress(at elapsed: TimeInterval, index: Int) -> CGFloat {
-        let delay = count > 1 ? staggerDuration * Double(index) / Double(count - 1) : 0
-        return CGFloat(clamp((elapsed - Self.flightStart - delay) / Self.flightDuration))
+        CGFloat(clamp((elapsed - Self.flightStart - flightDelay(index: index)) / Self.flightDuration))
     }
 
     func flight(at elapsed: TimeInterval, index: Int, from origin: CGPoint,
@@ -75,6 +100,18 @@ struct FlameCollectionMotion {
         return CGPoint(x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x,
                        y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y)
     }
+}
+
+struct FlameCollectionCue: Equatable {
+    enum Kind: Equatable {
+        case corkPop
+        /// `step` rises through the run so each flame lands a little brighter than the last.
+        case drop(step: Int, of: Int)
+        case corkSeat
+    }
+
+    let time: TimeInterval
+    let kind: Kind
 }
 
 struct FlameCollectionPose {

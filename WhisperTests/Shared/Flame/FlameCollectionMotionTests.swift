@@ -69,4 +69,29 @@ struct FlameCollectionMotionTests {
             }
         }
     }
+
+    @Test("햅틱은 마개 열림, 불꽃 낙하, 마개 닫힘 순서로 애니메이션 안에서 끝난다", arguments: [1, 3, 5, 10, 100])
+    func cuesFollowTheAnimation(count: Int) {
+        let motion = FlameCollectionMotion(count: count)
+        let cues = motion.cues
+        let drops = min(count, FlameCollectionMotion.maximumDropCues)
+
+        #expect(cues.first?.kind == .corkPop)
+        #expect(cues.last?.kind == .corkSeat)
+        #expect(cues.dropFirst().dropLast().map(\.kind) == (0..<drops).map { .drop(step: $0, of: drops) })
+        #expect(cues.map(\.time) == cues.map(\.time).sorted())
+
+        for cue in cues.dropFirst().dropLast() {
+            // A drop is felt only while the cork is out of the way.
+            #expect(motion.corkOpenness(at: cue.time) > 0.999)
+        }
+        let seat = cues[cues.count - 1].time
+        #expect(motion.corkOpenness(at: seat) == 0)
+        #expect(seat < motion.duration)
+    }
+
+    @Test("움직임을 줄이면 닫힌 병의 감각 하나만 남는다")
+    func settledCueStandsAlone() {
+        #expect(FlameCollectionMotion(count: 8).settledCues() == [FlameCollectionCue(time: 0, kind: .corkSeat)])
+    }
 }
