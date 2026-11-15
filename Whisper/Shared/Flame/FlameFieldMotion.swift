@@ -33,7 +33,15 @@ struct FlameFieldMotion {
         var gathering: Gathering?
         var turnedFrom: CGFloat = 1
         var turnedAt: TimeInterval?
+        /// When a newly added flame pops out of the ground, so it is seen to be alive.
+        var bornAt: TimeInterval?
+        /// Short rests left before a newcomer settles into its own rhythm.
+        var eagerRests = 0
     }
+
+    /// Lets the save sheet finish closing before the newcomer appears.
+    static let entranceDelay: TimeInterval = 0.35
+    static let entranceDuration: TimeInterval = 0.55
 
     private var characters: [UUID: Character] = [:]
     private var pausedAt: TimeInterval?
@@ -67,15 +75,20 @@ struct FlameFieldMotion {
                 let position = initialPosition(seed: seed, at: clock, size: size)
                 let age = participant.createdAt.map { time - $0 }
                 let isFresh = age.map { $0 >= 0 && $0 <= 5 } == true
-                // Existing records start at different times; a newly saved/added flame moves immediately.
-                let shouldMoveImmediately = hasLoadedPopulation || isFresh
-                characters[participant.id] = Character(
-                    seed: seed, kind: participant.kind, position: position, restingSince: clock,
-                    nextMoveAt: clock + 0.25 + 3.75 * FlameHopMotion.random(seed: seed, index: 0, channel: 10),
-                    run: shouldMoveImmediately ? FlameHopMotion.makeRun(
-                        seed: seed, kind: participant.kind, index: 0, at: clock, from: position, size: size
-                    ) : nil
-                )
+                // Existing records start at different times. A newly saved/added flame pops out of the
+                // ground once the screen is visible, hops soon after, and keeps its first rests short.
+                if hasLoadedPopulation || isFresh {
+                    let bornAt = clock + Self.entranceDelay
+                    characters[participant.id] = Character(
+                        seed: seed, kind: participant.kind, position: position, restingSince: bornAt,
+                        nextMoveAt: bornAt + Self.entranceDuration + 0.25, bornAt: bornAt, eagerRests: 2
+                    )
+                } else {
+                    characters[participant.id] = Character(
+                        seed: seed, kind: participant.kind, position: position, restingSince: clock,
+                        nextMoveAt: clock + 0.25 + 3.75 * FlameHopMotion.random(seed: seed, index: 0, channel: 10)
+                    )
+                }
             }
         }
         advancedThrough = clock
@@ -97,7 +110,13 @@ struct FlameFieldMotion {
                     character.facing = run.facing
                     character.run = nil
                     character.restingSince = run.endsAt
-                    character.nextMoveAt = run.endsAt + restDuration(for: character)
+                    if character.eagerRests > 0 {
+                        character.eagerRests -= 1
+                        character.nextMoveAt = run.endsAt + 1.2 + 1.2
+                            * FlameHopMotion.random(seed: character.seed, index: character.runIndex, channel: 24)
+                    } else {
+                        character.nextMoveAt = run.endsAt + restDuration(for: character)
+                    }
                     if let gathering = character.gathering {
                         let spot = FlameHopMotion.fieldPosition(gathering.spot, size: size)
                         if hypot(spot.x - here.x, spot.y - here.y) < 6 || run.endsAt >= gathering.expiresAt {
@@ -175,7 +194,21 @@ struct FlameFieldMotion {
                     * CGFloat(FlameHopMotion.smoothstep(progress))
             }
         }
+        if !reduceMotion, let bornAt = character.bornAt, clock < bornAt + Self.entranceDuration {
+            Self.applyEntrance(to: &pose, progress: (clock - bornAt) / Self.entranceDuration)
+        }
         return pose
+    }
+
+    /// Springs up from nothing with a small overshoot and a little bounce off the ground.
+    static func applyEntrance(to pose: inout FlameHopPose, progress: Double) {
+        let p = min(1, max(0, progress))
+        let k = p - 1
+        let scale = p <= 0 ? 0 : 1 + 2.4 * k * k * k + 1.4 * k * k
+        pose.body.uniformScale *= CGFloat(max(0, scale))
+        pose.body.stretch += CGFloat(0.12 * (1 - p) * sin(.pi * p))
+        pose.lift += CGFloat(12 * sin(.pi * p))
+        pose.shadowScale *= CGFloat(min(1, p * 1.5))
     }
 
     mutating func pause(at time: TimeInterval) {
@@ -192,6 +225,7 @@ struct FlameFieldMotion {
             character.restingSince += offset
             character.nextMoveAt += offset
             character.turnedAt = character.turnedAt.map { $0 + offset }
+            character.bornAt = character.bornAt.map { $0 + offset }
             character.gathering?.expiresAt += offset
             if var run = character.run {
                 run.startedAt += offset

@@ -200,6 +200,51 @@ struct FlameFieldMotionTests {
         }
     }
 
+    @Test("새로 저장된 불꽃은 화면이 보인 뒤 솟아오르고, 곧 뛰며, 처음 몇 번은 짧게 쉰다",
+          arguments: FlameMotionKind.allCases)
+    func newcomerShowsItIsAlive(kind: FlameMotionKind) throws {
+        let id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9))
+        let added = 0.5
+        let bornAt = added + FlameFieldMotion.entranceDelay
+        var motion = FlameFieldMotion()
+        motion.updateParticipants([FlameMotionParticipant(id: id, kind: kind, createdAt: 0)], at: added, size: field)
+
+        var starts: [Double] = []
+        var wasMoving = false
+        for tick in 0...240 {
+            let time = added + Double(tick) * 0.05
+            motion.advance(to: time, size: field)
+            let pose = try #require(motion.pose(for: id, at: time, size: field, reduceMotion: false))
+            if time < bornAt {
+                // Hidden while the save sheet is still closing.
+                #expect(pose.body.uniformScale == 0)
+            } else if time < bornAt + FlameFieldMotion.entranceDuration {
+                #expect(pose.body.uniformScale > 0 && pose.lift > 0)
+            }
+            if pose.isMoving && !wasMoving { starts.append(time) }
+            wasMoving = pose.isMoving
+        }
+        let firstHop = try #require(starts.first)
+        #expect(firstHop >= bornAt + FlameFieldMotion.entranceDuration && firstHop <= bornAt + 1)
+        // Its own long rest would leave it standing still; the first rests stay short.
+        #expect(starts.filter { $0 < added + 12 }.count >= 3)
+
+        let settled = try #require(motion.pose(for: id, at: bornAt + FlameFieldMotion.entranceDuration + 0.01,
+                                               size: field, reduceMotion: false))
+        #expect(settled.body.uniformScale == 1)
+        let reduced = try #require(motion.pose(for: id, at: bornAt - 0.1, size: field, reduceMotion: true))
+        #expect(reduced.body.uniformScale == 1)
+    }
+
+    @Test("쉬는 동안 몸 전체가 숨쉬듯 부풀었다 줄어든다", arguments: FlameMotionKind.allCases)
+    func idleBreathingIsVisible(kind: FlameMotionKind) {
+        let stretches = stride(from: 1.0, through: 4.0, by: 0.05).map { time in
+            FlameHopMotion.sample(run: nil, time: time, size: field, restingAt: CGPoint(x: 0.5, y: 0.5),
+                                  restingSince: 0, facing: 1, seed: 0.27, kind: kind, reduceMotion: false).body.stretch
+        }
+        #expect((stretches.max() ?? 0) - (stretches.min() ?? 0) > 0.02)
+    }
+
     private func makeParticipants(count: Int, sameKind: FlameMotionKind? = nil) -> [FlameMotionParticipant] {
         (0..<count).map { index in
             FlameMotionParticipant(

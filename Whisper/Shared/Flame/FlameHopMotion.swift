@@ -3,11 +3,11 @@ import Foundation
 
 struct FlameHopPose {
     let groundPosition: CGPoint
-    let lift: CGFloat
+    var lift: CGFloat
     let lead: CGFloat
     let dustOpacity: Double
     let dustSpread: CGFloat
-    let shadowScale: CGFloat
+    var shadowScale: CGFloat
     let facing: CGFloat
     var body: FlameBodyPose = .rest
     var isMoving = false
@@ -95,6 +95,7 @@ enum FlameHopMotion {
             body.tipBend += idle.tipBend
             body.baseCompression += idle.baseCompression
             body.rotation += idle.rotation
+            body.stretch += idle.stretch
         }
         if run.kind.mirrorsArtwork && turn > 0 && turn < 1 {
             body.rotation += 1.8 * sin(.pi * turn) * Double((run.facing - facing) / 2)
@@ -247,9 +248,23 @@ enum FlameHopMotion {
             + 2 * random(seed: seed, index: glanceIndex, channel: 13)
         let glance = pulse((t - glanceStart) / 1.8)
         let direction = random(seed: seed, index: glanceIndex, channel: 14) < 0.5 ? -1.0 : 1.0
+        // The whole body swells a little with each breath; the face rides on it unchanged.
+        let swell = idleSwell(kind) * sin(2 * .pi * t / period + offset)
         return FlameBodyPose(tipBend: amplitude * fade * CGFloat(sway),
                              baseCompression: CGFloat(breath) * fade,
-                             rotation: 1.8 * direction * glance * Double(fade))
+                             rotation: 1.8 * direction * glance * Double(fade),
+                             stretch: CGFloat(swell) * fade)
+    }
+
+    private static func idleSwell(_ kind: FlameMotionKind) -> Double {
+        switch kind {
+        case .joy: 0.028
+        case .calm: 0.024
+        case .anxiety: 0.018
+        case .depression: 0.014
+        case .anger: 0.02
+        case .sadness: 0.016
+        }
     }
 
     /// Seeded 4–6 second gaps, so redraws and different refresh rates never reroll a blink.
