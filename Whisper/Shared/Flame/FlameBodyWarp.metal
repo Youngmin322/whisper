@@ -10,7 +10,10 @@ using namespace metal;
 ) {
     if (bounds.z <= 0.0f || bounds.w <= 0.0f) return position;
     float2 normalized = (position - bounds.xy) / bounds.zw;
-    float crown = 1.0f - smoothstep(0.35f, 0.54f, normalized.y);
+    // Bend like a tail: the offset grows steadily toward the tip. Shifting the whole crown
+    // and easing back over a short band put a visible kink in the near-vertical back edge.
+    float crown = 1.0f - smoothstep(0.0f, 0.60f, normalized.y);
+    crown *= crown;
     float foot = smoothstep(0.84f, 0.96f, normalized.y);
     float sourceX = position.x - bounds.z * (motion.x * crown + motion.y * foot);
     float hinge = bounds.y + bounds.w * 0.84f;
