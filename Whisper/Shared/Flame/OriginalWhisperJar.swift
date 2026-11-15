@@ -23,6 +23,17 @@ struct OriginalWhisperJar: View {
 
     var front: some View {
         ZStack(alignment: .topLeading) {
+            // The cork sits inside the neck, so the rim is drawn over its lower part.
+            Image("WhisperCorkscrew")
+                .resizable()
+                .frame(width: WhisperJarDesign.corkFrame.width * scale,
+                       height: WhisperJarDesign.corkFrame.height * scale)
+                .rotationEffect(.degrees(Double(corkOpenness) * 22))
+                .position(x: WhisperJarDesign.corkFrame.midX * scale,
+                          y: WhisperJarDesign.corkFrame.midY * scale)
+                .offset(x: corkOpenness * width * 0.60,
+                        y: -corkOpenness * width * 0.55 + corkSettle)
+
             glass.mask {
                 // Reveal the original neck and reflection over the flames.
                 // These are masks over the PNG, not replacement drawings.
@@ -37,15 +48,6 @@ struct OriginalWhisperJar: View {
                 .frame(width: width, height: height, alignment: .topLeading)
             }
 
-            Image("WhisperCorkscrew")
-                .resizable()
-                .frame(width: WhisperJarDesign.corkFrame.width * scale,
-                       height: WhisperJarDesign.corkFrame.height * scale)
-                .rotationEffect(.degrees(Double(corkOpenness) * 22))
-                .position(x: WhisperJarDesign.corkFrame.midX * scale,
-                          y: WhisperJarDesign.corkFrame.midY * scale)
-                .offset(x: corkOpenness * width * 0.60,
-                        y: -corkOpenness * width * 0.55 + corkSettle)
         }
         .frame(width: width, height: height)
         .accessibilityHidden(true)
