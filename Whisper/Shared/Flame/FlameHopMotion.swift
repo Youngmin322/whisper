@@ -306,8 +306,8 @@ struct FlameForwardHop {
         case .joy:
             .init(crouchDuration: 0.14, landingDuration: 0.20, crouchPitch: 11, apexPitch: 5, pitchSwing: 13,
                   crouchSquash: -0.18, airStretch: 0.14,
-                  squashVelocity: -14, squashDecay: 0.09, squashPeriod: 0.20,
-                  pitchVelocity: 480, pitchDecay: 0.09, pitchPeriod: 0.26, tipVelocity: 3.4)
+                  squashVelocity: -7, squashDecay: 0.09, squashPeriod: 0.24,
+                  pitchVelocity: 150, pitchDecay: 0.1, pitchPeriod: 0.34, tipVelocity: 1.2)
         case .calm:
             .init(crouchDuration: 0.35, landingDuration: 0.45, crouchPitch: 4, apexPitch: 2, pitchSwing: 4,
                   crouchSquash: -0.08, airStretch: 0.05, airTravel: 0.9,
@@ -317,7 +317,7 @@ struct FlameForwardHop {
             .init(crouchDuration: 0.16, landingDuration: 0.13, crouchPitch: 6, apexPitch: 3, pitchSwing: 6,
                   crouchSquash: -0.12, airStretch: 0.08, airTravel: 0.9,
                   squashVelocity: -9, squashDecay: 0.06, squashPeriod: 0.14,
-                  pitchVelocity: 250, pitchDecay: 0.06, pitchPeriod: 0.18, tipVelocity: 2.5,
+                  pitchVelocity: 100, pitchDecay: 0.06, pitchPeriod: 0.2, tipVelocity: 1,
                   crouchShiver: 2.5)
         case .depression:
             .init(crouchDuration: 0.45, landingDuration: 0.40, crouchPitch: 3, apexPitch: 1, pitchSwing: 2,
@@ -327,8 +327,8 @@ struct FlameForwardHop {
         case .anger:
             .init(crouchDuration: 0.09, landingDuration: 0.17, crouchPitch: 14, apexPitch: 8, pitchSwing: 14,
                   crouchSquash: -0.20, airStretch: 0.16, airTravel: 0.8,
-                  squashVelocity: -16, squashDecay: 0.07, squashPeriod: 0.16,
-                  pitchVelocity: 520, pitchDecay: 0.07, pitchPeriod: 0.2, tipVelocity: 4,
+                  squashVelocity: -9, squashDecay: 0.07, squashPeriod: 0.2,
+                  pitchVelocity: 180, pitchDecay: 0.08, pitchPeriod: 0.26, tipVelocity: 1.6,
                   landingShake: 2.5)
         case .sadness:
             .init(crouchDuration: 0.30, landingDuration: 0.50, crouchPitch: 4, apexPitch: 2, pitchSwing: 3,

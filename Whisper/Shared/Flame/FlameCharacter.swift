@@ -65,8 +65,11 @@ struct AnimatedFlameCharacter: View {
                         .offset(faceShift(center: center, foot: CGPoint(x: bounds.midX, y: bounds.maxY)))
                 }
             }
-            // Joy mirrors its motion, not the approved asymmetric artwork.
-            .scaleEffect(x: motionKind.mirrorsArtwork ? pose.facingScale : 0.94 + 0.06 * abs(pose.facingScale), y: 1)
+            // Joy mirrors its motion, not the approved asymmetric artwork. The others flip at the
+            // midpoint of a turn and only narrow a little, instead of thinning to a sliver.
+            .scaleEffect(x: motionKind.mirrorsArtwork
+                         ? (pose.facingScale < 0 ? -1 : 1) * (0.8 + 0.2 * abs(pose.facingScale))
+                         : 0.94 + 0.06 * abs(pose.facingScale), y: 1)
             .offset(x: pose.facing * pose.lead, y: -pose.lift - 1.5)
         }
         .frame(width: canvasSize, height: canvasSize)

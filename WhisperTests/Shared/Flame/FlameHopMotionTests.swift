@@ -170,11 +170,13 @@ struct FlameHopMotionTests {
         for step in 0..<2 {
             let contact = Double(step) * 0.66 + 0.46
             let touched = sample(time: contact)
-            let compressed = sample(time: contact + 0.05)
+            let compressed = sample(time: contact + 0.07)
             let rebound = sample(time: contact + 0.15)
             let settled = sample(time: contact + 0.20 - 0.000001)
             #expect(abs(compressed.lift) < 0.000001 && abs(rebound.lift) < 0.000001)
-            #expect(compressed.body.stretch < -0.1 && compressed.body.rotation > 0)
+            // A soft cushion: clearly flattened, without the sharp double rock of a stiff spring.
+            #expect(compressed.body.stretch < -0.08 && compressed.body.rotation > 0)
+            #expect(abs(compressed.body.rotation) < 4)
             #expect(rebound.body.stretch > 0)
             #expect(abs(settled.body.stretch) < 0.001 && abs(settled.body.rotation) < 0.01)
             #expect(compressed.groundPosition.x > touched.groundPosition.x)
