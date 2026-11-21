@@ -81,11 +81,27 @@ enum DiaryPhotoRenderer {
     }
 }
 
+/// Every text line on the paper has the same height, and its glyphs rest at the bottom
+/// of that line, just above the rule. `lineSpacing` can't do this: TextKit leaves it off
+/// the last line, so the line being written and its caret were shorter than the rest.
+enum DiaryLineMetrics {
+    static let spacing: CGFloat = 9
+
+    static func lineHeight(for font: UIFont) -> CGFloat {
+        (font.lineHeight + spacing).rounded(.up)
+    }
+
+    static func glyphHeight(for font: UIFont) -> CGFloat {
+        (font.ascender - font.descender).rounded(.up)
+    }
+}
+
 @MainActor
 enum DiaryTextFormatter {
     static func attributes(font: UIFont) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 9
+        // A minimum, not a maximum, so a photo's line can still grow to fit the photo.
+        paragraph.minimumLineHeight = DiaryLineMetrics.lineHeight(for: font)
         return [.font: font, .foregroundColor: UIColor(Color.whisperTextPrimary), .paragraphStyle: paragraph]
     }
 
@@ -138,7 +154,7 @@ private final class DiaryLayoutManager: NSLayoutManager {
         enumerateLineFragments(forGlyphRange: glyphsToShow) { rect, _, container, range, _ in
             let index = self.characterIndexForGlyph(at: range.location)
             guard index < textStorage.length, textStorage.attribute(.attachment, at: index, effectiveRange: nil) == nil else { return }
-            let y = origin.y + rect.maxY - 2
+            let y = origin.y + rect.maxY - 1
             context.move(to: CGPoint(x: origin.x, y: y))
             context.addLine(to: CGPoint(x: origin.x + container.size.width, y: y))
             context.strokePath()
@@ -177,6 +193,18 @@ private final class DiaryEditorTextView: UITextView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil { onWindowAttachment?(self) }
+    }
+
+    /// UIKit sizes the caret to the whole line, including the space above the glyphs.
+    /// Keep it the height of the letters, resting where they rest, on every line.
+    override func caretRect(for position: UITextPosition) -> CGRect {
+        var rect = super.caretRect(for: position)
+        guard let font = (typingAttributes[.font] as? UIFont) ?? font else { return rect }
+        let height = DiaryLineMetrics.glyphHeight(for: font)
+        guard rect.height > height else { return rect }
+        rect.origin.y = rect.maxY - height
+        rect.size.height = height
+        return rect
     }
 
     func updatePlaceholder(_ placeholder: String?, font: UIFont) {
