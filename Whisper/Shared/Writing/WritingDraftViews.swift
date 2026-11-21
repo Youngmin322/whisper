@@ -103,7 +103,10 @@ struct WritingDraftListView: View {
             .navigationTitle(String(localized: "작성 중인 기록", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                }
             }
             .confirmationDialog(String(localized: "이 초안을 버릴까요?", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: $isDiscardConfirmationPresented, titleVisibility: .visible) {
                 Button(String(localized: "초안 버리기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .destructive) {

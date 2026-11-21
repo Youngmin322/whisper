@@ -117,7 +117,8 @@ struct EmotionPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() }
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                 }
             }
         }

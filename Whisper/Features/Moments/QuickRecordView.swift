@@ -141,6 +141,7 @@ struct QuickRecordView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { persistDraft() }
         }
+        .writingSession(didFinish ? nil : .moment(draft.id))
         .onDisappear {
             if !didFinish {
                 persistDraft()

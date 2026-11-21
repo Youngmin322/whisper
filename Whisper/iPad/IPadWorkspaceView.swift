@@ -49,15 +49,19 @@ final class IPadWorkspacePresentation {
 /// iPadOS owns the tab bar, sidebar, and their adaptation to the window size.
 struct IPadWorkspaceView: View {
     let recordStore: RecordStore
+    @Binding private var pendingResume: WritingResume?
     @State private var selection: IPadSection = .today
     @State private var isDraftListPresented = false
     @State private var archiveNavigation = IPadArchiveNavigation()
     @State private var searchNavigation = IPadSearchNavigation()
     @State private var presentation: IPadWorkspacePresentation
 
-    init(recordStore: RecordStore, presentation: IPadWorkspacePresentation = IPadWorkspacePresentation()) {
+    init(recordStore: RecordStore,
+         presentation: IPadWorkspacePresentation = IPadWorkspacePresentation(),
+         pendingResume: Binding<WritingResume?> = .constant(nil)) {
         self.recordStore = recordStore
         _presentation = State(initialValue: presentation)
+        _pendingResume = pendingResume
     }
 
     var body: some View {
@@ -100,7 +104,7 @@ struct IPadWorkspaceView: View {
                                 onEdit: presentation.editSelectedMoment, onDelete: closeSelection)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: closeSelection)
+                        Button(role: .close, action: closeSelection)
                             .accessibilityLabel(String(localized: "선택한 순간 닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                     }
                 }
@@ -112,6 +116,7 @@ struct IPadWorkspaceView: View {
         .onChange(of: recordStore.records.map(\.id)) { _, ids in
             if case .moment(let id) = presentation.selectedMoment, !ids.contains(id) { closeSelection() }
         }
+        .onChange(of: pendingResume?.id, initial: true) { _, _ in resumeAfterLayoutChange() }
         .fullScreenCover(item: $presentation.editor) { session in
             editorView(session)
                 .interactiveDismissDisabled(recordStore.writingDraftStore.errorMessage != nil)
@@ -165,6 +170,18 @@ struct IPadWorkspaceView: View {
 
     private func closeSelection() {
         presentation.selectedMoment = nil
+    }
+
+    /// Reopens the draft that was open in the phone layout before iPhone Duo unfolded.
+    private func resumeAfterLayoutChange() {
+        guard let resume = pendingResume else { return }
+        pendingResume = nil
+        switch resume {
+        case .moment(let draft):
+            presentation.editor = .moment(draft)
+        case .journal(let draft):
+            presentation.editor = .journal(IPadDraftPreparation.journal(draft, store: recordStore))
+        }
     }
 
     // Native tab items use the image's intrinsic size rather than a SwiftUI frame.

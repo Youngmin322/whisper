@@ -95,6 +95,7 @@ struct IPadJournalEditor: View {
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { persistDraft() } }
         .onDisappear { persistDraft() }
+        .writingSession(didFinish ? nil : .journal(draft.id))
         .confirmationDialog(String(localized: "작성 중인 일기 초안을 삭제할까요?", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: $isDiscardConfirmationPresented, titleVisibility: .visible) {
             Button(String(localized: "초안 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .destructive) {
                 guard recordStore.writingDraftStore.discard(id: draft.id) else { isDraftErrorPresented = true; return }

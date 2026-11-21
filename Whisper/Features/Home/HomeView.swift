@@ -8,6 +8,8 @@ import SwiftUI
 struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     let recordStore: RecordStore
+    /// A draft to reopen after iPhone Duo folds back into the phone layout.
+    var pendingResume: Binding<WritingResume?> = .constant(nil)
     let onOpenCollection: () -> Void
 
     @State private var isQuickRecordPresented = false
@@ -55,6 +57,9 @@ struct HomeView: View {
                 .background(Color.whisperBackground)
             }
         }
+        .minimumTopMargin(WhisperSpacing.medium)
+        .background(Color.whisperBackground.ignoresSafeArea())
+        .onChange(of: pendingResume.wrappedValue?.id, initial: true) { _, _ in resumeAfterLayoutChange() }
         .task(id: dayRefreshID) {
             while !Task.isCancelled {
                 refreshDay(reschedule: false)
@@ -133,6 +138,17 @@ struct HomeView: View {
                 isQuickRecordPresented = true
             }
         }
+    }
+
+    /// Reopens the draft that was open in the workspace before iPhone Duo folded.
+    private func resumeAfterLayoutChange() {
+        guard let resume = pendingResume.wrappedValue else { return }
+        pendingResume.wrappedValue = nil
+        switch resume {
+        case .moment(let draft): pendingMomentDraft = draft
+        case .journal(let draft): pendingJournalDraft = draft
+        }
+        openSelectedDraft()
     }
 
     private func refreshDay(reschedule: Bool = true) {

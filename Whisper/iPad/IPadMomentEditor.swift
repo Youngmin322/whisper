@@ -113,6 +113,7 @@ struct IPadMomentEditor: View {
             persistDraft()
             photoLoader.cancelLoading()
         }
+        .writingSession(didFinish ? nil : .moment(draft.id))
         .alert(String(localized: "초안을 보관할 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: $isDraftErrorPresented) {
             Button(String(localized: "확인", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .cancel) {}
         } message: { Text(String(localized: "작성한 내용은 화면에 남아 있어요. 임시 저장을 다시 시도해 주세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) }

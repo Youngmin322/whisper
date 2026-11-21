@@ -230,6 +230,7 @@ struct RecordDetailView: View {
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { persistDraft() } }
         .onDisappear { persistDraft(); photoLoader.cancelLoading() }
+        .writingSession(isEditing ? .moment(draft.id) : nil)
         .task(id: reminderEncounterID) {
             processReminderEncounterIfNeeded()
         }

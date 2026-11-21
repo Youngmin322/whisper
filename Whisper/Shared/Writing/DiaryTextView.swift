@@ -410,7 +410,10 @@ struct DiaryPhotoViewer: View {
             .navigationTitle(photo.caption ?? String(localized: "사진", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                }
                 if let onDelete {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(String(localized: "사진 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .destructive) { onDelete(); dismiss() }

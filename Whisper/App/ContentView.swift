@@ -71,29 +71,44 @@ private struct PersistenceUnavailableView: View {
     }
 }
 
-private struct MainTabView: View {
+struct MainTabView: View {
     let recordStore: RecordStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var homePath = NavigationPath()
     @State private var iPadNotificationRoute: NotificationRecordRoute?
-    
+    @State private var writingSessions = WritingSessionTracker()
+    @State private var pendingResume: WritingResume?
+
+    init(recordStore: RecordStore) {
+        self.recordStore = recordStore
+    }
+
+    private var layoutMode: WhisperLayoutMode {
+        .resolve(idiom: UIDevice.current.userInterfaceIdiom,
+                 horizontalSizeClass: horizontalSizeClass,
+                 verticalSizeClass: verticalSizeClass)
+    }
+
     var body: some View {
         Group {
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                IPadWorkspaceView(recordStore: recordStore)
+            if layoutMode == .workspace {
+                IPadWorkspaceView(recordStore: recordStore, pendingResume: $pendingResume)
                     .sheet(item: $iPadNotificationRoute) { route in
                         NavigationStack {
                             NotificationRecordDestination(route: route, recordStore: recordStore)
                                 .toolbar {
                                     ToolbarItem(placement: .cancellationAction) {
-                                        Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { iPadNotificationRoute = nil }
+                                        Button(role: .close) { iPadNotificationRoute = nil }
+                                            .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                                     }
                                 }
                         }
                     }
             } else {
                 NavigationStack(path: $homePath) {
-                    HomeView(recordStore: recordStore) {
+                    HomeView(recordStore: recordStore, pendingResume: $pendingResume) {
                         homePath.append(MainRoute.collection)
                     }
                     .navigationDestination(for: MainRoute.self) { route in
@@ -107,6 +122,13 @@ private struct MainTabView: View {
                     }
                 }
             }
+        }
+        .environment(\.writingSessionTracker, writingSessions)
+        .onChange(of: layoutMode) { _, _ in
+            // Folding or unfolding iPhone Duo rebuilds the screen. Reopen the
+            // draft that was being written; its text is already in the draft store.
+            guard let session = writingSessions.takeHandoff() else { return }
+            pendingResume = recordStore.writingDraftStore.resume(for: session)
         }
         .task {
             consumePendingNotificationRoute()
@@ -144,7 +166,7 @@ private struct MainTabView: View {
                     encounterID: encounterID,
                     requestIdentifier: requestIdentifier
                 )
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if layoutMode == .workspace {
                 iPadNotificationRoute = route
             } else {
                 homePath = NavigationPath()
@@ -646,8 +668,9 @@ private struct FocusFilterGuideView: View {
             .navigationTitle(String(localized: "집중 모드 연결 방법", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "완료", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                 }
             }
         }
