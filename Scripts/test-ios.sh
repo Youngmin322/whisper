@@ -8,6 +8,7 @@ cd "$project_directory"
 simulator_id="${WHISPER_SIMULATOR_ID:-}"
 if [[ -z "$simulator_id" ]]; then
     simulator_id="$(python3 - <<'PY'
+import itertools
 import json
 import subprocess
 import sys
@@ -17,7 +18,9 @@ candidates = []
 for runtime, entries in devices.items():
     if ".iOS-" not in runtime:
         continue
-    version = tuple(int(part) for part in runtime.split(".iOS-", 1)[1].split("-"))
+    # Device-specific runtimes add a suffix, such as iOS-27-2-iPhone19-4; keep the leading version numbers.
+    parts = runtime.split(".iOS-", 1)[1].split("-")
+    version = tuple(int(part) for part in itertools.takewhile(str.isdigit, parts))
     if version < (26,):
         continue
     for device in entries:
