@@ -2544,6 +2544,22 @@
         }
       }
     },
+    "사진 보관함에서 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from Library"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 보관함에서 선택"
+          }
+        }
+      }
+    },
     "사진 삭제" : {
       "localizations" : {
         "en" : {
@@ -4016,6 +4032,7 @@
       }
     },
     "완료" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6310,6 +6327,22 @@
         }
       }
     },
+    "카메라로 촬영" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take Photo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라로 촬영"
+          }
+        }
+      }
+    },
     "키보드 내리기" : {
       "localizations" : {
         "en" : {
@@ -6517,38 +6550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "확인 필요"
-          }
-        }
-      }
-    },
-    "사진 보관함에서 선택" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose from Library"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사진 보관함에서 선택"
-          }
-        }
-      }
-    },
-    "카메라로 촬영" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take Photo"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "카메라로 촬영"
           }
         }
       }
