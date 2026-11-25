@@ -90,7 +90,9 @@ struct IPadJournalEditor: View {
             }
         }
         .tint(Color.whisperTextSecondary)
-        .sheet(item: $selectedPhoto) { DiaryPhotoViewer(photo: $0) }
+        .sheet(item: $selectedPhoto) { photo in
+            DiaryPhotoViewer(photo: photo, onCaptionChange: { draft.setPhotoCaption($0, id: photo.id) })
+        }
         .onAppear { persistDraft() }
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { persistDraft() } }
