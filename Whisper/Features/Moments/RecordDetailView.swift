@@ -213,7 +213,8 @@ struct RecordDetailView: View {
                 .presentationDetents([.large])
         }
         .sheet(item: $selectedPhoto) { photo in
-            DiaryPhotoViewer(photo: photo, onDelete: isEditing ? { draft.removePhoto(id: photo.id) } : nil)
+            DiaryPhotoViewer(photo: photo, onDelete: isEditing ? { draft.removePhoto(id: photo.id) } : nil,
+                             onCaptionChange: isEditing ? { draft.setPhotoCaption($0, id: photo.id) } : nil)
         }
         .photosPicker(isPresented: $isPhotoPickerPresented, selection: Binding(
             get: { photoLoader.selectedItems }, set: { photoLoader.select($0) }

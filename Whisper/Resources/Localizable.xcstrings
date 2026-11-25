@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "%lld번째 사진 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View photo %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld번째 사진 보기"
+          }
+        }
+      }
+    },
+    "%lld번째 사진 열기, 한 줄 쓰기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open photo %lld, write a caption"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld번째 사진 열기, 한 줄 쓰기"
+          }
+        }
+      }
+    },
+    "%lld자까지 쓸 수 있어요. 비워 두면 사진만 보여요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %lld characters. Leave it empty to show just the photo."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld자까지 쓸 수 있어요. 비워 두면 사진만 보여요."
+          }
+        }
+      }
+    },
     "“%@”" : {
       "localizations" : {
         "en" : {
@@ -1576,6 +1624,22 @@
         }
       }
     },
+    "눌러서 한 줄 남기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to add a caption"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "눌러서 한 줄 남기기"
+          }
+        }
+      }
+    },
     "다른 말로 찾아보세요" : {
       "localizations" : {
         "en" : {
@@ -2636,6 +2700,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진 파일이 너무 커요. 다른 사진으로 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "사진 한 줄" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo caption"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 한 줄"
+          }
+        }
+      }
+    },
+    "사진 한 줄 · 선택 사항" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo caption · optional"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 한 줄 · 선택 사항"
           }
         }
       }
@@ -4398,6 +4494,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 문장을 나중에 다시 건넬까요? 기록은 어느 쪽이든 보관돼요."
+          }
+        }
+      }
+    },
+    "이 사진에 남길 한 줄" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line about this photo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사진에 남길 한 줄"
           }
         }
       }
@@ -6454,6 +6566,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "한 문장만 적어도 충분해요"
+          }
+        }
+      }
+    },
+    "한 줄 지우기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear caption"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 줄 지우기"
           }
         }
       }
