@@ -114,7 +114,7 @@ struct MainTabView: View {
                     .navigationDestination(for: MainRoute.self) { route in
                         switch route {
                         case .collection:
-                            JournalShelfView(recordStore: recordStore)
+                            JarShelfView(recordStore: recordStore)
                         }
                     }
                     .navigationDestination(for: NotificationRecordRoute.self) { route in
