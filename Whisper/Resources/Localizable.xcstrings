@@ -1,6 +1,118 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "%@ %lld개" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld개"
+          }
+        }
+      }
+    },
+    "%@ · 하루 마무리" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · End of the day"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 하루 마무리"
+          }
+        }
+      }
+    },
+    "%@ 담긴 날 %lld개" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days with %1$@: %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 담긴 날 %2$lld개"
+          }
+        }
+      }
+    },
+    "%@ 병" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jar for %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 병"
+          }
+        }
+      }
+    },
+    "%@ 병을 선반에 놓았어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the jar for %@ on the shelf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 병을 선반에 놓았어요"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@에 %lld개의 하루를 담았어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days sealed in %1$@: %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에 %2$lld개의 하루를 담았어요"
+          }
+        }
+      }
+    },
     "%lld번째 사진 보기" : {
       "localizations" : {
         "en" : {
@@ -45,6 +157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld자까지 쓸 수 있어요. 비워 두면 사진만 보여요."
+          }
+        }
+      }
+    },
+    "1년 전 오늘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A year ago today"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1년 전 오늘"
           }
         }
       }
@@ -109,22 +237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@"
-          }
-        }
-      }
-    },
-    "%@ · 오늘을 돌아볼 시간" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Time to reflect"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · 오늘을 돌아볼 시간"
           }
         }
       }
@@ -806,6 +918,22 @@
         }
       }
     },
+    "건너뛰기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기"
+          }
+        }
+      }
+    },
     "검색 조건 초기화" : {
       "localizations" : {
         "en" : {
@@ -1027,6 +1155,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "과거의 불꽃"
+          }
+        }
+      }
+    },
+    "괜찮아요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "괜찮아요"
+          }
+        }
+      }
+    },
+    "그만 묻기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't ask again"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그만 묻기"
           }
         }
       }
@@ -1448,22 +1608,6 @@
         }
       }
     },
-    "나중에 해도 기록은 그대로 남아요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your moments will still be here if you do this later."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "나중에 해도 기록은 그대로 남아요."
-          }
-        }
-      }
-    },
     "날짜를 골라 그날의 기록을 펼쳐보세요." : {
       "localizations" : {
         "en" : {
@@ -1592,6 +1736,22 @@
         }
       }
     },
+    "넣기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "넣기"
+          }
+        }
+      }
+    },
     "놓아준 마음" : {
       "localizations" : {
         "en" : {
@@ -1624,6 +1784,38 @@
         }
       }
     },
+    "누르면 바로 담겨요" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누르면 바로 담겨요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to seal right away"
+          }
+        }
+      }
+    },
+    "눌러서 열어 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to open"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "눌러서 열어 보기"
+          }
+        }
+      }
+    },
     "눌러서 한 줄 남기기" : {
       "localizations" : {
         "en" : {
@@ -1636,6 +1828,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "눌러서 한 줄 남기기"
+          }
+        }
+      }
+    },
+    "다 썼어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다 썼어요"
+          }
+        }
+      }
+    },
+    "다 썼어요. 오늘을 담을게요" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다 썼어요. 오늘을 담을게요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All written. Sealing today now."
           }
         }
       }
@@ -1928,6 +2152,22 @@
         }
       }
     },
+    "다음 달, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next month, %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 달, %@"
+          }
+        }
+      }
+    },
     "단계: %@" : {
       "comment" : "Diagnostic operation identifier; keep the identifier unchanged.",
       "extractionState" : "manual",
@@ -1958,6 +2198,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "닫기"
+          }
+        }
+      }
+    },
+    "달력으로 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show calendar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "달력으로 보기"
           }
         }
       }
@@ -2030,6 +2286,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "담긴 하루 %lld개"
+          }
+        }
+      }
+    },
+    "담는 모습을 건너뛰고 바로 선반에 놓아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skips the sealing and puts the jar on the shelf."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "담는 모습을 건너뛰고 바로 선반에 놓아요."
           }
         }
       }
@@ -2107,6 +2379,22 @@
         }
       }
     },
+    "담아 둔 하루의 병을 봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the jars of your sealed days."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "담아 둔 하루의 병을 봐요."
+          }
+        }
+      }
+    },
     "대표 감정 바꾸기, 현재 %@" : {
       "localizations" : {
         "en" : {
@@ -2119,6 +2407,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "대표 감정 바꾸기, 현재 %@"
+          }
+        }
+      }
+    },
+    "더보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더보기"
+          }
+        }
+      }
+    },
+    "두 번 탭하면 열려요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to open."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭하면 열려요"
+          }
+        }
+      }
+    },
+    "두 번 탭하면 이 순간과, 일기에서 이 순간이 들어간 문장을 보여 줘요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to show this moment and the lines in your journal that came from it."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭하면 이 순간과, 일기에서 이 순간이 들어간 문장을 보여 줘요"
+          }
+        }
+      }
+    },
+    "두 번 탭하면 이 순간이 열려요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to open this moment."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭하면 이 순간이 열려요"
           }
         }
       }
@@ -2220,6 +2572,22 @@
         }
       }
     },
+    "모인 순간을 다듬어 하루를 정리해 보세요. 불꽃을 누르면 그 순간에서 온 문장이 잠깐 밝아져요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shape today's moments into the story of your day. Tap a flame to briefly light up the lines that came from it."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모인 순간을 다듬어 하루를 정리해 보세요. 불꽃을 누르면 그 순간에서 온 문장이 잠깐 밝아져요."
+          }
+        }
+      }
+    },
     "미보관 순간" : {
       "localizations" : {
         "en" : {
@@ -2264,6 +2632,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "변경사항을 저장할 수 없어요"
+          }
+        }
+      }
+    },
+    "병 닫기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close jar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병 닫기"
           }
         }
       }
@@ -2540,6 +2924,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "비어 있는 불꽃 유리병"
+          }
+        }
+      }
+    },
+    "빛나는 병을 눌러 열어 보세요. 다른 병은 잠시 흐려져요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a glowing jar to open it. The others fade for now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빛나는 병을 눌러 열어 보세요. 다른 병은 잠시 흐려져요."
           }
         }
       }
@@ -2864,6 +3264,38 @@
         }
       }
     },
+    "새 불꽃 %lld개를 오늘 일기에 이어 붙여요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds new flames (%lld) to today's journal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 불꽃 %lld개를 오늘 일기에 이어 붙여요"
+          }
+        }
+      }
+    },
+    "새 불꽃 %lld개를 오늘 일기에 이어 붙여요. 다 쓰면 같은 병에 담아요. 이미 담긴 불꽃은 그대로예요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds the new flames (%lld) to today's journal. When you're done, they go into the same jar. The flames already sealed stay as they are."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 불꽃 %lld개를 오늘 일기에 이어 붙여요. 다 쓰면 같은 병에 담아요. 이미 담긴 불꽃은 그대로예요."
+          }
+        }
+      }
+    },
     "새 순간 %lld개 함께 담기" : {
       "localizations" : {
         "en" : {
@@ -2888,6 +3320,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "새 순간 %lld개 함께 담기"
+          }
+        }
+      }
+    },
+    "새 순간, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New moment, %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 순간, %@"
           }
         }
       }
@@ -2924,6 +3372,22 @@
         }
       }
     },
+    "새로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로"
+          }
+        }
+      }
+    },
     "새로운 순간이 떠오르면 또 남겨보세요" : {
       "localizations" : {
         "en" : {
@@ -2936,6 +3400,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "새로운 순간이 떠오르면 또 남겨보세요"
+          }
+        }
+      }
+    },
+    "선반" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선반"
+          }
+        }
+      }
+    },
+    "선반에 놓아 둘게요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's on the shelf now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선반에 놓아 둘게요"
+          }
+        }
+      }
+    },
+    "선반으로 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show shelf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선반으로 보기"
           }
         }
       }
@@ -3851,6 +4363,22 @@
         }
       }
     },
+    "열어 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열어 보기"
+          }
+        }
+      }
+    },
     "예: 집에 돌아오던 길" : {
       "localizations" : {
         "en" : {
@@ -3949,6 +4477,54 @@
         }
       }
     },
+    "오늘 병에 하나 더 넣을까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to today's jar?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 병에 하나 더 넣을까요?"
+          }
+        }
+      }
+    },
+    "오늘 일기를 열어 새 순간을 이어 붙이고, 다 쓰면 같은 병에 담아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens today's journal with the new moments added; when you're done they go into the same jar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 일기를 열어 새 순간을 이어 붙이고, 다 쓰면 같은 병에 담아요."
+          }
+        }
+      }
+    },
+    "오늘 하루 정리할까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrap up today?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 하루 정리할까요?"
+          }
+        }
+      }
+    },
     "오늘을 돌아보며 적어보세요." : {
       "localizations" : {
         "en" : {
@@ -3977,6 +4553,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "오늘을 돌아볼 시간이에요. 나중에 해도 기록은 그대로 남아요."
+          }
+        }
+      }
+    },
+    "오늘을 병에 담아 선반에 놓았어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sealed today in a jar and put it on the shelf."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘을 병에 담아 선반에 놓았어요"
+          }
+        }
+      }
+    },
+    "오늘을 병에 담았어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today is sealed in a jar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘을 병에 담았어요"
           }
         }
       }
@@ -4045,6 +4653,54 @@
         }
       }
     },
+    "오늘의 불꽃 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's flames %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘의 불꽃 %lld"
+          }
+        }
+      }
+    },
+    "오늘의 불꽃 %lld개를 다시 보며 일기를 써요. 다 쓰면 병에 담아 선반에 둘게요. 불꽃은 그대로 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look back at today's flames (%lld) and write your journal. When you're done, they go into a jar on the shelf. Your flames stay as they are."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘의 불꽃 %lld개를 다시 보며 일기를 써요. 다 쓰면 병에 담아 선반에 둘게요. 불꽃은 그대로 있어요."
+          }
+        }
+      }
+    },
+    "오늘의 불꽃을 다시 보며 일기를 쓰고 병에 담아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write your journal with today's flames, then seal them in a jar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘의 불꽃을 다시 보며 일기를 쓰고 병에 담아요."
+          }
+        }
+      }
+    },
     "오늘의 불꽃을 병에 담았어요" : {
       "localizations" : {
         "en" : {
@@ -4073,22 +4729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "오늘의 순간을\n남겨보세요"
-          }
-        }
-      }
-    },
-    "오늘의 순간을\n일기로 모아볼까요?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn today's moments\ninto a journal entry?"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오늘의 순간을\n일기로 모아볼까요?"
           }
         }
       }
@@ -4350,6 +4990,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "원본이 없는 결심 알림을 중단할까요?"
+          }
+        }
+      }
+    },
+    "위아래로 쓸어 다른 달로 가요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe up or down to change the month."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위아래로 쓸어 다른 달로 가요"
           }
         }
       }
@@ -4626,6 +5282,22 @@
         }
       }
     },
+    "이 쪽지를 다시 띄우지 않아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note won't appear again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 쪽지를 다시 띄우지 않아요."
+          }
+        }
+      }
+    },
     "이 초안을 버릴까요?" : {
       "localizations" : {
         "en" : {
@@ -4706,6 +5378,22 @@
         }
       }
     },
+    "이날의 순간" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moments of the day"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이날의 순간"
+          }
+        }
+      }
+    },
     "이날의 순간 병에 담기" : {
       "localizations" : {
         "en" : {
@@ -4718,6 +5406,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이날의 순간 병에 담기"
+          }
+        }
+      }
+    },
+    "이날의 일기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal of the day"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이날의 일기"
           }
         }
       }
@@ -4862,6 +5566,22 @@
         }
       }
     },
+    "이어 쓰기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep writing"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이어 쓰기"
+          }
+        }
+      }
+    },
     "이어서 작성하기" : {
       "localizations" : {
         "en" : {
@@ -4890,6 +5610,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이전 달"
+          }
+        }
+      }
+    },
+    "이전 달, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous month, %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 달, %@"
           }
         }
       }
@@ -4986,6 +5722,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "일기 감정에서 찾았어요"
+          }
+        }
+      }
+    },
+    "일기 고치기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit journal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일기 고치기"
           }
         }
       }
@@ -5119,22 +5871,6 @@
         }
       }
     },
-    "일기 저장" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save entry"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일기 저장"
-          }
-        }
-      }
-    },
     "일기 제목에서 찾았어요" : {
       "localizations" : {
         "en" : {
@@ -5195,6 +5931,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "일기를 삭제할 수 없어요"
+          }
+        }
+      }
+    },
+    "일기를 저장하고 오늘을 병에 담아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves your journal and seals today in a jar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일기를 저장하고 오늘을 병에 담아요."
           }
         }
       }
@@ -5783,6 +6535,22 @@
         }
       }
     },
+    "정리하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start writing"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정리하기"
+          }
+        }
+      }
+    },
     "정한 시각이 알림 가능 시간을 벗어나면 가까운 시간으로 맞춰드려요." : {
       "localizations" : {
         "en" : {
@@ -5927,6 +6695,22 @@
         }
       }
     },
+    "좋았던 날 병 하나 열어 볼까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a jar from a good day?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "좋았던 날 병 하나 열어 볼까요?"
+          }
+        }
+      }
+    },
     "중단됨" : {
       "localizations" : {
         "en" : {
@@ -5987,6 +6771,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "지금의 감정"
+          }
+        }
+      }
+    },
+    "지난주 오늘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last week today"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난주 오늘"
           }
         }
       }
@@ -6455,6 +7255,22 @@
         }
       }
     },
+    "코르크를 닫고 이름표를 붙였어요" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코르크를 닫고 이름표를 붙였어요"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corked and labeled"
+          }
+        }
+      }
+    },
     "키보드 내리기" : {
       "localizations" : {
         "en" : {
@@ -6534,6 +7350,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "평온"
+          }
+        }
+      }
+    },
+    "하나씩, 천천히" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하나씩, 천천히"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One by one, slowly"
+          }
+        }
+      }
+    },
+    "하루 정리" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrap up"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하루 정리"
+          }
+        }
+      }
+    },
+    "하루를 정리하면 병이 여기 놓여요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you wrap up a day, its jar sits here."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하루를 정리하면 병이 여기 놓여요"
+          }
+        }
+      }
+    },
+    "한 달 전 오늘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A month ago today"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 달 전 오늘"
           }
         }
       }
