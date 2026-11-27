@@ -149,6 +149,14 @@ enum DiaryTextFormatter {
         return document
     }
 
+    /// Where a stretch of plain text sits once the photos are placed in it.
+    static func attributedRange(_ plain: NSRange, in document: DiaryDocument) -> NSRange {
+        let shown = document.photos.filter { $0.data.flatMap { UIImage(data: $0) } != nil }
+        let start = plain.location + shown.filter { $0.offset <= plain.location }.count
+        let end = NSMaxRange(plain) + shown.filter { $0.offset < NSMaxRange(plain) }.count
+        return NSRange(location: start, length: max(0, end - start))
+    }
+
     static func plainOffset(_ position: Int, in value: NSAttributedString) -> Int {
         let prefix = value.attributedSubstring(from: NSRange(location: 0, length: min(max(0, position), value.length)))
         return document(from: prefix).text.utf16.count
@@ -252,6 +260,9 @@ struct DiaryTextView: UIViewRepresentable {
     var editorAccessibilityLabel: String? = nil
     var onSelectionChange: (Int) -> Void = { _ in }
     var onPhotoTap: (DiaryPhoto) -> Void = { _ in }
+    /// A stretch of the plain text (UTF-16) shown with a soft background for a moment, e.g. the
+    /// paragraph that came from a moment the writer just tapped. Nil shows none.
+    var highlight: NSRange? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -298,6 +309,7 @@ struct DiaryTextView: UIViewRepresentable {
         view.accessibilityLabel = editorAccessibilityLabel ?? (isEditable ? String(localized: "일기 본문", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "일기 내용", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
         (view.layoutManager as? DiaryLayoutManager)?.showsRules = showsRules
         context.coordinator.render(in: view, width: max(1, view.bounds.width))
+        context.coordinator.applyHighlight(in: view)
         (view as? DiaryEditorTextView)?.updatePlaceholder(placeholder, font: font)
         context.coordinator.updateFocus(in: view)
     }
@@ -327,6 +339,7 @@ struct DiaryTextView: UIViewRepresentable {
         private var lastDocument: DiaryDocument?
         private var lastWidth: CGFloat = 0
         private var lastFontSize: CGFloat = 0
+        private var lastHighlight: NSRange?
         private var isRendering = false
         private var isFocusUpdateScheduled = false
         init(_ owner: DiaryTextView) { self.owner = owner }
@@ -367,7 +380,30 @@ struct DiaryTextView: UIViewRepresentable {
             lastDocument = owner.document
             lastWidth = width
             lastFontSize = font.pointSize
+            // New text carries no highlight; paint it again if one is showing.
+            lastHighlight = nil
+            applyHighlight(in: view)
             isRendering = false
+        }
+
+        /// Paints the highlight without replacing the text, so the cursor and typing stay put.
+        func applyHighlight(in view: UITextView) {
+            let storage = view.textStorage
+            let wanted = owner.highlight.map { DiaryTextFormatter.attributedRange($0, in: owner.document) }
+            guard wanted != lastHighlight || isHighlightStale(in: storage) else { return }
+            storage.beginEditing()
+            storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+            if let wanted, NSMaxRange(wanted) <= storage.length, wanted.length > 0 {
+                storage.addAttribute(.backgroundColor, value: UIColor(Color.whisperSurfaceHighlight), range: wanted)
+            }
+            storage.endEditing()
+            lastHighlight = wanted
+        }
+
+        /// A fresh render drops the colour; paint it again when one is still wanted.
+        private func isHighlightStale(in storage: NSTextStorage) -> Bool {
+            guard let range = lastHighlight, NSMaxRange(range) <= storage.length, range.length > 0 else { return false }
+            return storage.attribute(.backgroundColor, at: range.location, effectiveRange: nil) == nil
         }
 
         /// VoiceOver cannot tap a photo inside the text, so each visible photo gets an action that

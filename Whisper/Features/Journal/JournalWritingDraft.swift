@@ -48,3 +48,15 @@ struct JournalWritingDraft: Codable, Equatable, Identifiable {
         return resumed
     }
 }
+
+/// Where a moment's words sit in the diary: the diary is composed from the day's moments, so a moment's
+/// text appears as its own paragraph until the writer rewrites it.
+enum JournalMomentRange {
+    /// The UTF-16 range of `content` in `body`, matched as written, or nil once it was changed.
+    static func find(_ content: String, in body: String) -> NSRange? {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let range = (body as NSString).range(of: trimmed)
+        return range.location == NSNotFound ? nil : range
+    }
+}

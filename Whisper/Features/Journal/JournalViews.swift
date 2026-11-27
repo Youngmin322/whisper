@@ -12,6 +12,13 @@ struct JournalEditorView: View {
     @State private var isBodyFocused = false
     @State private var selectedPhoto: DiaryPhoto?
     @State private var recoveryDate: Date
+    /// Called once the diary is saved; the home screen then seals the day in its jar.
+    private var savedAction: ((DailyJournal) -> Void)?
+    /// A flame shown open in the row when the editor appears (screenshots, previews).
+    private var initialFlameID: UUID?
+    /// The stretch of the diary that came from the flame just tapped, shown for a moment.
+    @State private var highlightedRange: NSRange?
+    @State private var highlightTask: Task<Void, Never>?
 
     init(date: Date, recordStore: RecordStore) {
         self.init(day: JournalDay(date: date), recordStore: recordStore)
@@ -24,13 +31,19 @@ struct JournalEditorView: View {
     init(day: JournalDay, recordStore: RecordStore, existing: DailyJournal? = nil) {
         self.recordStore = recordStore
         _recoveryDate = State(initialValue: day.date)
+        _draft = State(initialValue: Self.makeDraft(day: day, recordStore: recordStore, existing: existing))
+    }
+
+    /// The day's draft: the saved diary (or a fresh one composed from the day's moments), a draft left
+    /// open earlier, and any moments recorded since, appended at the end. A sealed day keeps one diary.
+    static func makeDraft(day: JournalDay, recordStore: RecordStore, existing: DailyJournal? = nil) -> JournalWritingDraft {
         let journal = existing ?? recordStore.journal(on: day)
         let restored = recordStore.writingDraftStore.journalDraft(on: day, existingJournalID: journal?.id)
         let moments = recordStore.uncollectedMoments(on: day)
         let value = restored ?? JournalWritingDraft(day: day, existing: journal, records: journal == nil ? moments : [])
         let prepared = recordStore.prepareJournalDraft(value, existing: journal)
-        _draft = State(initialValue: prepared.includingNewMoments(from: moments,
-            documents: Dictionary(uniqueKeysWithValues: moments.map { ($0.id, recordStore.diaryDocument(for: $0)) })))
+        return prepared.includingNewMoments(from: moments,
+            documents: Dictionary(uniqueKeysWithValues: moments.map { ($0.id, recordStore.diaryDocument(for: $0)) }))
     }
 
     init(draft: JournalWritingDraft, recordStore: RecordStore) {
@@ -43,9 +56,55 @@ struct JournalEditorView: View {
             documents: Dictionary(uniqueKeysWithValues: moments.map { ($0.id, recordStore.diaryDocument(for: $0)) })))
     }
 
+    /// Runs `action` after the diary is saved, before the editor closes.
+    func onSaved(_ action: @escaping (DailyJournal) -> Void) -> Self {
+        var copy = self
+        copy.savedAction = action
+        return copy
+    }
+
+    func selectingFlame(_ id: UUID?) -> Self {
+        var copy = self
+        copy.initialFlameID = id
+        return copy
+    }
+
+    /// Flames gathered since the diary was last saved: they go into the jar this time.
+    private var newFlameIDs: Set<UUID> {
+        // A first diary takes every flame; "새로" only means something when adding to a sealed jar.
+        guard let saved = recordStore.journals.first(where: { $0.id == draft.existingJournalID }) else { return [] }
+        return Set(draft.sourceRecordIDs).subtracting(saved.sourceRecordIDs)
+    }
+
+    /// Shows, for a moment, the paragraph that came from the tapped flame. Nothing if it was rewritten.
+    private func highlightMoment(_ id: UUID?) {
+        highlightTask?.cancel()
+        guard let id, let record = recordStore.record(withID: id),
+              let range = JournalMomentRange.find(record.content, in: draft.body) else {
+            highlightedRange = nil
+            return
+        }
+        withAnimation(.easeOut(duration: 0.2)) { highlightedRange = range }
+        highlightTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.3)) { highlightedRange = nil }
+        }
+    }
+
+    /// The day's flames stay on top while the diary is written.
+    private var dayFlames: [WhisperRecord] {
+        draft.sourceRecordIDs.compactMap { recordStore.record(withID: $0) }.sorted { $0.createdAt < $1.createdAt }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if !dayFlames.isEmpty {
+                    DayFlameRow(records: dayFlames, calendar: draft.day.calendar, selectedID: initialFlameID,
+                                newIDs: newFlameIDs, onSelect: highlightMoment)
+                        .padding(.horizontal, -12)
+                }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top) {
                         Text(draft.day.fullDescription)
@@ -88,9 +147,9 @@ struct JournalEditorView: View {
                 ), isFocused: $isBodyFocused, minimumHeight: 260, showsRules: true,
                    placeholder: String(localized: "오늘을 돌아보며 적어보세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale),
                    accessibilityIdentifier: "journal.bodyField",
-                   onPhotoTap: { selectedPhoto = $0 })
-                DiarySourcesView(ids: draft.sourceRecordIDs, recordStore: recordStore)
-                    .padding(.top, 18)
+                   onPhotoTap: { selectedPhoto = $0 },
+                   highlight: highlightedRange)
+                // The day's moments are the flame row above, so their list is not repeated here.
             }
             .padding(.horizontal, 30)
             .padding(.top, 18)
@@ -102,23 +161,32 @@ struct JournalEditorView: View {
         .background(Color.whisperBackground)
         .navigationTitle(String(localized: "나의 하루", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(role: .destructive) { isDiscardConfirmationPresented = true } label: {
-                    Image(systemName: "trash").frame(width: 44, height: 44).contentShape(Rectangle())
+            // Closing keeps the draft; deleting it is tucked into the more menu, away from "다 썼어요".
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button(role: .close) { dismiss() }
+                    .accessibilityLabel(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                    .accessibilityHint(String(localized: "작성 중인 초안을 보관해요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                    .accessibilityIdentifier("journal.closeButton")
+                Menu {
+                    Button(String(localized: "초안 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "trash", role: .destructive) {
+                        isDiscardConfirmationPresented = true
+                    }
+                    .accessibilityHint(String(localized: "작성 중인 초안만 삭제해요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                    .accessibilityIdentifier("journal.discardDraftButton")
+                } label: {
+                    Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.whisperTextSecondary)
-                .accessibilityLabel(String(localized: "초안 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                .accessibilityHint(String(localized: "작성 중인 초안만 삭제해요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                .accessibilityIdentifier("journal.discardDraftButton")
+                .accessibilityLabel(String(localized: "더보기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .accessibilityIdentifier("journal.moreMenu")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
+                Button(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "다 썼어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
                     .font(.whisperAction)
                     .tint(Color.whisperAccent)
                     .disabled(draft.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityLabel(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "일기 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                    .accessibilityHint(String(localized: "일기를 저장하고 오늘을 병에 담아요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                     .accessibilityIdentifier("journal.saveButton")
             }
 
@@ -126,7 +194,10 @@ struct JournalEditorView: View {
         .sheet(item: $selectedPhoto) { photo in
             DiaryPhotoViewer(photo: photo, onCaptionChange: { draft.setPhotoCaption($0, id: photo.id) })
         }
-        .onAppear { persistDraft() }
+        .onAppear {
+            persistDraft()
+            if let initialFlameID { highlightMoment(initialFlameID) }
+        }
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { persistDraft() } }
         .onDisappear { persistDraft() }
@@ -167,11 +238,13 @@ struct JournalEditorView: View {
 
     private func save() {
         let recoveryDay = isOriginalDeleted ? JournalDay(date: recoveryDate, calendar: draft.day.calendar) : nil
-        guard recordStore.saveJournalDraft(draft, recoveringDeletedJournalOn: recoveryDay) != nil else {
+        guard let saved = recordStore.saveJournalDraft(draft, recoveringDeletedJournalOn: recoveryDay) else {
             isSaveErrorPresented = true
             return
         }
         didFinish = true
+        // Before closing, in the same update, so the home screen still has the flames to seal.
+        savedAction?(saved)
         dismiss()
     }
 }
