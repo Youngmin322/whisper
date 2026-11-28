@@ -5,10 +5,13 @@ import UIKit
 final class DiaryPhotoAttachment: NSTextAttachment {
     override class var supportsSecureCoding: Bool { true }
     var photo: DiaryPhoto
-    init(photo: DiaryPhoto, width: CGFloat) {
+    /// Editors show a faint "tap to add a line" where a caption could go.
+    private var showsCaptionHint = false
+    init(photo: DiaryPhoto, width: CGFloat, showsCaptionHint: Bool = false) {
         self.photo = photo
+        self.showsCaptionHint = showsCaptionHint
         super.init(data: nil, ofType: nil)
-        image = DiaryPhotoRenderer.render(photo, width: width)
+        image = DiaryPhotoRenderer.render(photo, width: width, showsCaptionHint: showsCaptionHint)
         bounds = CGRect(x: 0, y: -6, width: width, height: image?.size.height ?? 0)
         accessibilityLabel = Self.label(for: photo)
     }
@@ -16,14 +19,15 @@ final class DiaryPhotoAttachment: NSTextAttachment {
         guard let data = coder.decodeObject(of: NSData.self, forKey: "diary.photo") as Data?,
               let photo = try? JSONDecoder().decode(DiaryPhoto.self, from: data) else { return nil }
         self.photo = photo
+        showsCaptionHint = coder.decodeBool(forKey: "diary.captionHint")
         super.init(data: nil, ofType: nil)
         let width = CGFloat(coder.decodeDouble(forKey: "diary.width"))
-        image = DiaryPhotoRenderer.render(photo, width: width)
+        image = DiaryPhotoRenderer.render(photo, width: width, showsCaptionHint: showsCaptionHint)
         bounds = CGRect(x: 0, y: -6, width: width, height: image?.size.height ?? 0)
         accessibilityLabel = Self.label(for: photo)
     }
 
-    private static func label(for photo: DiaryPhoto) -> String {
+    static func label(for photo: DiaryPhoto) -> String {
         guard let caption = photo.caption, !caption.isEmpty else { return String(localized: "첨부한 사진", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) }
         return String(localized: "첨부한 사진, \(caption)", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
     }
@@ -31,23 +35,42 @@ final class DiaryPhotoAttachment: NSTextAttachment {
         // Rebuild the paper frame from the original photo instead of archiving a rendered copy.
         if let data = try? JSONEncoder().encode(photo) { coder.encode(data as NSData, forKey: "diary.photo") }
         coder.encode(Double(bounds.width), forKey: "diary.width")
+        coder.encode(showsCaptionHint, forKey: "diary.captionHint")
     }
 }
 
 @MainActor
 enum DiaryPhotoRenderer {
-    static func render(_ photo: DiaryPhoto, width: CGFloat) -> UIImage? {
+    static var captionHint: String {
+        String(localized: "눌러서 한 줄 남기기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+    }
+
+    /// The paper's slight tilt, shared with the caption field laid over it.
+    static let tilt: CGFloat = -.pi / 180
+
+    /// Where the caption line sits on a paper rendered at `width`, relative to the image center before the tilt.
+    static func captionLayout(width: CGFloat) -> (center: CGPoint, size: CGSize) {
+        let photoWidth = width * 0.88 - 16
+        let sheetHeight = photoWidth * 0.75 + 16 + 29
+        // Between the photo and the paper's lower edge, keeping clear of both.
+        let top = -sheetHeight / 2 + 8 + photoWidth * 0.75 + 3
+        let bottom = sheetHeight / 2 - 4
+        return (CGPoint(x: 0, y: (top + bottom) / 2), CGSize(width: photoWidth, height: bottom - top))
+    }
+
+    static func render(_ photo: DiaryPhoto, width: CGFloat, showsCaptionHint: Bool = false) -> UIImage? {
         guard let data = photo.data, let image = UIImage(data: data), width > 40 else { return nil }
         let sheetWidth = width * 0.88
         let photoWidth = sheetWidth - 16
         let photoHeight = photoWidth * 0.75
-        let captionHeight: CGFloat = photo.caption?.isEmpty == false ? 29 : 10
+        let hasCaption = photo.caption?.isEmpty == false
+        let captionHeight: CGFloat = hasCaption || showsCaptionHint ? 29 : 10
         let sheetHeight = photoHeight + 16 + captionHeight
         let size = CGSize(width: width, height: sheetHeight + 34)
         return UIGraphicsImageRenderer(size: size).image { renderer in
             let context = renderer.cgContext
             context.translateBy(x: size.width / 2, y: size.height / 2)
-            context.rotate(by: -.pi / 180)
+            context.rotate(by: tilt)
             let sheet = CGRect(x: -sheetWidth / 2, y: -sheetHeight / 2, width: sheetWidth, height: sheetHeight)
             context.setShadow(offset: CGSize(width: 1, height: 3), blur: 6,
                               color: UIColor.brown.withAlphaComponent(0.09).cgColor)
@@ -64,14 +87,16 @@ enum DiaryPhotoRenderer {
                                   y: imageRect.midY - image.size.height * scale / 2,
                                   width: image.size.width * scale, height: image.size.height * scale))
             context.restoreGState()
-            if let caption = photo.caption, !caption.isEmpty {
+            let line = hasCaption ? photo.caption : showsCaptionHint ? captionHint : nil
+            if let line {
                 let paragraph = NSMutableParagraphStyle()
                 paragraph.alignment = .center
                 paragraph.lineBreakMode = .byTruncatingTail
-                (caption as NSString).draw(in: CGRect(x: imageRect.minX, y: imageRect.maxY + 7,
-                                                     width: imageRect.width, height: 22), withAttributes: [
+                let color = UIColor(Color.whisperTextSecondary).withAlphaComponent(hasCaption ? 1 : 0.55)
+                (line as NSString).draw(in: CGRect(x: imageRect.minX, y: imageRect.maxY + 7,
+                                                   width: imageRect.width, height: 22), withAttributes: [
                     .font: UIFont(name: WhisperTypography.handwritingFontName, size: 17) ?? .systemFont(ofSize: 17),
-                    .foregroundColor: UIColor(Color.whisperTextSecondary), .paragraphStyle: paragraph
+                    .foregroundColor: color, .paragraphStyle: paragraph
                 ])
             }
             context.rotate(by: .pi / 60)
@@ -89,14 +114,14 @@ enum DiaryTextFormatter {
         return [.font: font, .foregroundColor: UIColor(Color.whisperTextPrimary), .paragraphStyle: paragraph]
     }
 
-    static func attributed(_ document: DiaryDocument, width: CGFloat, font: UIFont) -> NSAttributedString {
+    static func attributed(_ document: DiaryDocument, width: CGFloat, font: UIFont, showsCaptionHints: Bool = false) -> NSAttributedString {
         let value = NSMutableAttributedString(string: document.text, attributes: attributes(font: font))
         // Reverse insertion keeps offsets relative to the original plain text.
         let photos = document.photos.enumerated().sorted {
             $0.element.offset == $1.element.offset ? $0.offset > $1.offset : $0.element.offset > $1.element.offset
         }
         for (_, photo) in photos {
-            let attachment = DiaryPhotoAttachment(photo: photo, width: width)
+            let attachment = DiaryPhotoAttachment(photo: photo, width: width, showsCaptionHint: showsCaptionHints)
             guard attachment.image != nil else { continue }
             let image = NSMutableAttributedString(attachment: attachment)
             image.addAttributes(attributes(font: font), range: NSRange(location: 0, length: image.length))
@@ -282,7 +307,7 @@ struct DiaryTextView: UIViewRepresentable {
         return UIFontMetrics(forTextStyle: .body).scaledFont(for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: categories[dynamicTypeSize] ?? .large))
     }
 
-    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UITextFieldDelegate {
         var owner: DiaryTextView
         private var lastDocument: DiaryDocument?
         private var lastWidth: CGFloat = 0
@@ -317,7 +342,9 @@ struct DiaryTextView: UIViewRepresentable {
             let offset = DiaryTextFormatter.plainOffset(selection.location, in: view.attributedText ?? NSAttributedString())
             isRendering = true
             view.font = font
-            view.attributedText = DiaryTextFormatter.attributed(owner.document, width: width, font: font)
+            view.attributedText = DiaryTextFormatter.attributed(owner.document, width: width, font: font,
+                                                                showsCaptionHints: owner.isEditable)
+            updatePhotoActions(in: view)
             let photoCount = owner.document.photos.filter { $0.offset <= offset && $0.data.flatMap { UIImage(data: $0) } != nil }.count
             let location = min(lastDocument == owner.document ? selection.location : offset + photoCount, view.attributedText.length)
             view.selectedRange = NSRange(location: location, length: min(selection.length, view.attributedText.length - location))
@@ -326,6 +353,23 @@ struct DiaryTextView: UIViewRepresentable {
             lastWidth = width
             lastFontSize = font.pointSize
             isRendering = false
+        }
+
+        /// VoiceOver cannot tap a photo inside the text, so each visible photo gets an action that
+        /// opens it (and, in editors, its caption field).
+        private func updatePhotoActions(in view: UITextView) {
+            let photos = owner.document.photos.filter { $0.data.flatMap { UIImage(data: $0) } != nil }
+            view.accessibilityCustomActions = photos.enumerated().map { index, photo in
+                let number = index + 1
+                let name = owner.isEditable
+                    ? String(localized: "\(number)번째 사진 열기, 한 줄 쓰기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+                    : String(localized: "\(number)번째 사진 보기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+                let caption = DiaryPhoto.normalizedCaption(photo.caption)
+                return UIAccessibilityCustomAction(name: caption.map { "\(name), \($0)" } ?? name) { [weak self] _ in
+                    self?.owner.onPhotoTap(photo)
+                    return true
+                }
+            }
         }
 
         func textViewDidChange(_ view: UITextView) {
@@ -377,55 +421,284 @@ struct DiaryTextView: UIViewRepresentable {
 
         @objc func photoTapped(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? UITextView,
-                  let photo = photo(at: gesture.location(in: view), in: view) else { return }
-            owner.onPhotoTap(photo)
+                  let (photo, frame) = photo(at: gesture.location(in: view), in: view) else { return }
+            if owner.isEditable, captionRect(in: frame).contains(gesture.location(in: view)) {
+                beginCaption(for: photo, frame: frame, in: view)
+            } else {
+                owner.onPhotoTap(photo)
+            }
         }
 
-        private func photo(at location: CGPoint, in view: UITextView) -> DiaryPhoto? {
+        /// The photo under `location` and where its paper is drawn, in the text view's coordinates.
+        private func photo(at location: CGPoint, in view: UITextView) -> (DiaryPhoto, CGRect)? {
             var point = location
             point.x -= view.textContainerInset.left
             point.y -= view.textContainerInset.top
-            let index = view.layoutManager.characterIndex(for: point, in: view.textContainer, fractionOfDistanceBetweenInsertionPoints: nil)
+            let layout = view.layoutManager
+            let index = layout.characterIndex(for: point, in: view.textContainer, fractionOfDistanceBetweenInsertionPoints: nil)
             guard index < view.attributedText.length,
                   let attachment = view.attributedText.attribute(.attachment, at: index, effectiveRange: nil) as? DiaryPhotoAttachment else { return nil }
-            let glyphs = view.layoutManager.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
-            guard view.layoutManager.boundingRect(forGlyphRange: glyphs, in: view.textContainer).contains(point) else { return nil }
-            return attachment.photo
+            let glyphs = layout.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
+            let glyphRect = layout.boundingRect(forGlyphRange: glyphs, in: view.textContainer)
+            guard glyphRect.contains(point) else { return nil }
+            let frame = CGRect(x: glyphRect.minX + view.textContainerInset.left, y: glyphRect.minY + view.textContainerInset.top,
+                               width: attachment.bounds.width, height: attachment.bounds.height)
+            return (attachment.photo, frame)
+        }
+
+        private func captionRect(in frame: CGRect) -> CGRect {
+            let layout = DiaryPhotoRenderer.captionLayout(width: frame.width)
+            return CGRect(x: frame.midX + layout.center.x - layout.size.width / 2,
+                          y: frame.midY + layout.center.y - layout.size.height / 2,
+                          width: layout.size.width, height: layout.size.height)
+        }
+
+        // MARK: Writing a caption in place
+
+        private weak var captionField: UITextField?
+        private var captionPhotoID: UUID?
+
+        /// Lays a borderless field over the photo's caption line, so the line is written right where it will stay.
+        private func beginCaption(for photo: DiaryPhoto, frame: CGRect, in view: UITextView) {
+            captionField?.removeFromSuperview()
+            let layout = DiaryPhotoRenderer.captionLayout(width: frame.width)
+            let tilt = DiaryPhotoRenderer.tilt
+            let field = UITextField()
+            field.bounds = CGRect(origin: .zero, size: layout.size)
+            // The paper is tilted around the image center, so the line's center moves with it.
+            field.center = CGPoint(x: frame.midX + layout.center.x * cos(tilt) - layout.center.y * sin(tilt),
+                                   y: frame.midY + layout.center.x * sin(tilt) + layout.center.y * cos(tilt))
+            field.transform = CGAffineTransform(rotationAngle: tilt)
+            field.backgroundColor = UIColor(Color.whisperSurfaceDefault)
+            field.font = UIFont(name: WhisperTypography.handwritingFontName, size: 17) ?? .systemFont(ofSize: 17)
+            field.textColor = UIColor(Color.whisperTextPrimary)
+            field.tintColor = UIColor(Color.whisperAccentText)
+            field.textAlignment = .center
+            field.text = DiaryPhoto.normalizedCaption(photo.caption)
+            field.attributedPlaceholder = NSAttributedString(string: String(localized: "이 사진에 남길 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale),
+                                                             attributes: [.foregroundColor: UIColor(Color.whisperTextSecondary).withAlphaComponent(0.55)])
+            field.returnKeyType = .done
+            field.accessibilityLabel = String(localized: "사진 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+            field.accessibilityHint = String(localized: "\(DiaryPhoto.captionLimit)자까지 쓸 수 있어요. 비워 두면 사진만 보여요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+            field.accessibilityIdentifier = "diary.captionField"
+            field.delegate = self
+            field.addTarget(self, action: #selector(captionChanged(_:)), for: .editingChanged)
+            view.addSubview(field)
+            captionField = field
+            captionPhotoID = photo.id
+            field.becomeFirstResponder()
+        }
+
+        @objc private func captionChanged(_ field: UITextField) {
+            // Wait for Korean syllables to finish composing before trimming or saving.
+            guard field.markedTextRange == nil, let id = captionPhotoID else { return }
+            let text = String((field.text ?? "").prefix(DiaryPhoto.captionLimit))
+            if text != field.text { field.text = text }
+            var value = owner.document
+            value.setCaption(text, forPhoto: id)
+            guard value != owner.document else { return }
+            owner.document = value
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
+        }
+
+        func textFieldDidEndEditing(_ field: UITextField) {
+            captionChanged(field)
+            field.removeFromSuperview()
+            captionPhotoID = nil
         }
     }
 }
 
+/// One photo up close. Editors pass `onCaptionChange` to write, change or remove its caption;
+/// reading screens show the caption under the photo.
 struct DiaryPhotoViewer: View {
     let photo: DiaryPhoto
     var onDelete: (() -> Void)? = nil
+    var onCaptionChange: ((String?) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @State private var caption: String
+    @FocusState private var isCaptionFocused: Bool
+
+    init(photo: DiaryPhoto, onDelete: (() -> Void)? = nil, onCaptionChange: ((String?) -> Void)? = nil) {
+        self.photo = photo
+        self.onDelete = onDelete
+        self.onCaptionChange = onCaptionChange
+        _caption = State(initialValue: photo.caption ?? "")
+    }
+
     var body: some View {
         NavigationStack {
-            Group {
-                if let data = photo.data, let image = UIImage(data: data) {
-                    DiaryPhotoZoomView(image: image)
-                } else { ContentUnavailableView(String(localized: "사진을 볼 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "photo") }
+            VStack(spacing: 0) {
+                if onCaptionChange != nil {
+                    polaroidEditor
+                } else {
+                    Group {
+                        if let image = photoImage {
+                            DiaryPhotoZoomView(image: image, accessibilityLabel: Self.imageLabel(caption: currentCaption))
+                        } else { unavailable }
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+                if onCaptionChange == nil, let currentCaption {
+                    Text(currentCaption)
+                        .font(.whisperHandwriting(20))
+                        .foregroundStyle(Color.whisperTextPrimary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, WhisperLayout.sheetHorizontalPadding)
+                        .padding(.vertical, WhisperSpacing.medium)
+                        .accessibilityHidden(true)
+                }
             }
             .background(Color.whisperBackground)
-            .navigationTitle(photo.caption ?? String(localized: "사진", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+            .navigationTitle(String(localized: "사진", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() } }
                 if let onDelete {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "사진 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .destructive) { onDelete(); dismiss() }
-                            .accessibilityIdentifier("photo.deleteButton")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .destructive) { onDelete(); dismiss() } label: {
+                            Image(systemName: "trash")
+                        }
+                        .accessibilityLabel(String(localized: "사진 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityIdentifier("photo.deleteButton")
+                    }
+                }
+                // The caption is saved as it is typed, so the check only finishes and closes.
+                if onCaptionChange != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { isCaptionFocused = false; dismiss() } label: {
+                            Image(systemName: "checkmark")
+                        }
+                        .accessibilityLabel(String(localized: "완료", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityIdentifier("photo.doneButton")
                     }
                 }
             }
         }
     }
+
+    private var currentCaption: String? {
+        onCaptionChange == nil ? DiaryPhoto.normalizedCaption(photo.caption) : DiaryPhoto.normalizedCaption(caption)
+    }
+
+    /// The photo's VoiceOver label carries its caption, like the photo inside the text.
+    static func imageLabel(caption: String?) -> String {
+        guard let caption, !caption.isEmpty else { return String(localized: "첨부한 사진", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) }
+        return String(localized: "첨부한 사진, \(caption)", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+    }
+
+    private var photoImage: UIImage? {
+        photo.data.flatMap(UIImage.init(data:))
+    }
+
+    private var unavailable: some View {
+        ContentUnavailableView(String(localized: "사진을 볼 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "photo")
+    }
+
+    /// Editors write the caption straight onto the photo's paper, the same polaroid it becomes in the diary.
+    private var polaroidEditor: some View {
+        ScrollView {
+            VStack(spacing: WhisperSpacing.small) {
+                Group {
+                    if let image = photoImage {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .accessibilityLabel(Self.imageLabel(caption: currentCaption))
+                    } else { unavailable }
+                }
+                .frame(maxHeight: 440)
+                captionLine
+            }
+            .padding(WhisperSpacing.small)
+            .padding(.bottom, WhisperSpacing.xxSmall)
+            .background(Color.whisperSurfaceDefault)
+            .overlay(Rectangle().stroke(Color.whisperBorderSubtle, lineWidth: 0.7))
+            // One shadow for the whole sheet, not for the photo and the letters on it.
+            .compositingGroup()
+            .shadow(color: .brown.opacity(0.12), radius: 10, x: 1, y: 4)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(Color(red: 0.85, green: 0.77, blue: 0.64).opacity(0.55))
+                    .frame(width: 72, height: 20)
+                    .rotationEffect(.degrees(2))
+                    .offset(y: -10)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, WhisperLayout.sheetHorizontalPadding + 4)
+            .padding(.vertical, WhisperSpacing.xxLarge)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var captionLine: some View {
+        VStack(spacing: WhisperSpacing.xxSmall) {
+            // Wraps at large text sizes so the whole caption stays readable; it is still one line of text.
+            TextField("", text: $caption,
+                      prompt: Text(String(localized: "이 사진에 남길 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                          .foregroundStyle(Color.whisperTextSecondary.opacity(0.55)),
+                      axis: .vertical)
+                .lineLimit(1...3)
+                .font(.whisperHandwriting(22))
+                .foregroundStyle(Color.whisperTextPrimary)
+                .multilineTextAlignment(.center)
+                .submitLabel(.done)
+                .focused($isCaptionFocused)
+                .onSubmit { isCaptionFocused = false }
+                .padding(.vertical, WhisperSpacing.xxSmall)
+                .frame(minHeight: 44)
+                .accessibilityLabel(String(localized: "사진 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .accessibilityHint(String(localized: "\(DiaryPhoto.captionLimit)자까지 쓸 수 있어요. 비워 두면 사진만 보여요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .accessibilityIdentifier("photo.captionField")
+            // A pencil guide line while writing; it disappears once the caption is set down.
+            Line()
+                .stroke(Color.whisperBorderSubtle, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                .frame(height: 1)
+                .padding(.horizontal, WhisperSpacing.xxLarge)
+                .opacity(isCaptionFocused || caption.isEmpty ? 1 : 0)
+                .accessibilityHidden(true)
+        }
+        .padding(.bottom, WhisperSpacing.large)
+        .overlay(alignment: .bottomTrailing) {
+            Text(verbatim: "\(caption.count)/\(DiaryPhoto.captionLimit)")
+                .font(.whisperCaption)
+                .foregroundStyle(Color.whisperTextSecondary.opacity(0.7))
+                .opacity(isCaptionFocused ? 1 : 0)
+                .accessibilityHidden(true)
+        }
+        .animation(.easeOut(duration: 0.2), value: isCaptionFocused)
+        .onChange(of: caption) { _, value in
+            // One line, never longer than the limit. Return finishes editing; pasted line breaks become spaces.
+            if value.hasSuffix("\n") { isCaptionFocused = false }
+            let line = String(value.replacingOccurrences(of: "\n", with: " ")
+                .trimmingCharacters(in: .newlines).prefix(DiaryPhoto.captionLimit))
+            if line != value { caption = line; return }
+            onCaptionChange?(DiaryPhoto.normalizedCaption(line))
+        }
+    }
+}
+
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+    }
 }
 
 struct DiaryPhotoZoomView: UIViewRepresentable {
     let image: UIImage
+    var accessibilityLabel: String? = nil
     func makeUIView(context: Context) -> DiaryPhotoZoomScrollView { DiaryPhotoZoomScrollView(image: image) }
-    func updateUIView(_ view: DiaryPhotoZoomScrollView, context: Context) {}
+    func updateUIView(_ view: DiaryPhotoZoomScrollView, context: Context) {
+        view.isAccessibilityElement = accessibilityLabel != nil
+        view.accessibilityLabel = accessibilityLabel
+        view.accessibilityTraits = .image
+    }
 }
 
 final class DiaryPhotoZoomScrollView: UIScrollView, UIScrollViewDelegate {

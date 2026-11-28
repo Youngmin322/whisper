@@ -24,6 +24,10 @@ struct JournalWritingDraft: Codable, Equatable, Identifiable {
         representativeEmotion = composed.representativeEmotion
     }
 
+    mutating func setPhotoCaption(_ caption: String?, id: UUID) {
+        document?.setCaption(caption, forPhoto: id)
+    }
+
     func includingNewMoments(from records: [WhisperRecord], documents: [UUID: DiaryDocument] = [:]) -> Self {
         var resumed = self
         let known = Set(sourceRecordIDs)

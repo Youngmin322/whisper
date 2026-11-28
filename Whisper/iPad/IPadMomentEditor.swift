@@ -99,7 +99,8 @@ struct IPadMomentEditor: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(item: $selectedPhoto) { photo in
-            DiaryPhotoViewer(photo: photo, onDelete: { draft.removePhoto(id: photo.id) })
+            DiaryPhotoViewer(photo: photo, onDelete: { draft.removePhoto(id: photo.id) },
+                             onCaptionChange: { draft.setPhotoCaption($0, id: photo.id) })
         }
         .photosPicker(isPresented: $isPhotoPickerPresented, selection: Binding(
             get: { photoLoader.selectedItems }, set: { photoLoader.select($0) }
