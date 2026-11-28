@@ -446,15 +446,17 @@ struct DiaryPhotoViewer: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Group {
-                    if let data = photo.data, let image = UIImage(data: data) {
-                        DiaryPhotoZoomView(image: image, accessibilityLabel: Self.imageLabel(caption: currentCaption))
-                    } else { ContentUnavailableView(String(localized: "사진을 볼 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "photo") }
-                }
-                .frame(maxHeight: .infinity)
                 if onCaptionChange != nil {
-                    captionEditor
-                } else if let currentCaption {
+                    polaroidEditor
+                } else {
+                    Group {
+                        if let image = photoImage {
+                            DiaryPhotoZoomView(image: image, accessibilityLabel: Self.imageLabel(caption: currentCaption))
+                        } else { unavailable }
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+                if onCaptionChange == nil, let currentCaption {
                     Text(currentCaption)
                         .font(.whisperHandwriting(20))
                         .foregroundStyle(Color.whisperTextPrimary)
@@ -503,49 +505,87 @@ struct DiaryPhotoViewer: View {
         return String(localized: "첨부한 사진, \(caption)", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
     }
 
-    private var captionEditor: some View {
-        VStack(alignment: .leading, spacing: WhisperSpacing.xSmall) {
-            Text(String(localized: "사진 한 줄 · 선택 사항", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                .font(.whisperFieldLabel)
-                .foregroundStyle(Color.whisperTextPrimary)
-                .accessibilityHidden(true)
-            HStack(spacing: WhisperSpacing.xSmall) {
-                // Wraps at large text sizes so the whole caption stays readable; it is still one line of text.
-                TextField(String(localized: "이 사진에 남길 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), text: $caption, axis: .vertical)
-                    .lineLimit(1...3)
-                    .font(.whisperHandwriting(20))
-                    .foregroundStyle(Color.whisperTextPrimary)
-                    .submitLabel(.done)
-                    .focused($isCaptionFocused)
-                    .onSubmit { isCaptionFocused = false }
-                    .accessibilityLabel(String(localized: "사진 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                    .accessibilityHint(String(localized: "\(DiaryPhoto.captionLimit)자까지 쓸 수 있어요. 비워 두면 사진만 보여요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                    .accessibilityIdentifier("photo.captionField")
-                if !caption.isEmpty {
-                    Button { caption = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(Color.whisperTextSecondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "한 줄 지우기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-                    .accessibilityIdentifier("photo.clearCaptionButton")
+    private var photoImage: UIImage? {
+        photo.data.flatMap(UIImage.init(data:))
+    }
+
+    private var unavailable: some View {
+        ContentUnavailableView(String(localized: "사진을 볼 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "photo")
+    }
+
+    /// Editors write the caption straight onto the photo's paper, the same polaroid it becomes in the diary.
+    private var polaroidEditor: some View {
+        ScrollView {
+            VStack(spacing: WhisperSpacing.small) {
+                Group {
+                    if let image = photoImage {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .accessibilityLabel(Self.imageLabel(caption: currentCaption))
+                    } else { unavailable }
                 }
+                .frame(maxHeight: 440)
+                captionLine
             }
-            .padding(.horizontal, WhisperSpacing.small)
-            .frame(minHeight: WhisperSize.controlCompact)
-            .background(Color.whisperSurfaceDefault, in: RoundedRectangle(cornerRadius: WhisperRadius.small))
-            .overlay(RoundedRectangle(cornerRadius: WhisperRadius.small).stroke(Color.whisperBorderSubtle))
-            Text(verbatim: "\(caption.count) / \(DiaryPhoto.captionLimit)")
-                .font(.whisperCaption)
-                .foregroundStyle(Color.whisperTextSecondary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(WhisperSpacing.small)
+            .padding(.bottom, WhisperSpacing.xxSmall)
+            .background(Color.whisperSurfaceDefault)
+            .overlay(Rectangle().stroke(Color.whisperBorderSubtle, lineWidth: 0.7))
+            // One shadow for the whole sheet, not for the photo and the letters on it.
+            .compositingGroup()
+            .shadow(color: .brown.opacity(0.12), radius: 10, x: 1, y: 4)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(Color(red: 0.85, green: 0.77, blue: 0.64).opacity(0.55))
+                    .frame(width: 72, height: 20)
+                    .rotationEffect(.degrees(2))
+                    .offset(y: -10)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, WhisperLayout.sheetHorizontalPadding + 4)
+            .padding(.vertical, WhisperSpacing.xxLarge)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var captionLine: some View {
+        VStack(spacing: WhisperSpacing.xxSmall) {
+            // Wraps at large text sizes so the whole caption stays readable; it is still one line of text.
+            TextField("", text: $caption,
+                      prompt: Text(String(localized: "이 사진에 남길 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                          .foregroundStyle(Color.whisperTextSecondary.opacity(0.55)),
+                      axis: .vertical)
+                .lineLimit(1...3)
+                .font(.whisperHandwriting(22))
+                .foregroundStyle(Color.whisperTextPrimary)
+                .multilineTextAlignment(.center)
+                .submitLabel(.done)
+                .focused($isCaptionFocused)
+                .onSubmit { isCaptionFocused = false }
+                .padding(.vertical, WhisperSpacing.xxSmall)
+                .frame(minHeight: 44)
+                .accessibilityLabel(String(localized: "사진 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .accessibilityHint(String(localized: "\(DiaryPhoto.captionLimit)자까지 쓸 수 있어요. 비워 두면 사진만 보여요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .accessibilityIdentifier("photo.captionField")
+            // A pencil guide line while writing; it disappears once the caption is set down.
+            Line()
+                .stroke(Color.whisperBorderSubtle, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                .frame(height: 1)
+                .padding(.horizontal, WhisperSpacing.xxLarge)
+                .opacity(isCaptionFocused || caption.isEmpty ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, WhisperLayout.sheetHorizontalPadding)
-        .padding(.vertical, WhisperSpacing.medium)
-        .background(Color.whisperSurfaceSubtle)
+        .padding(.bottom, WhisperSpacing.large)
+        .overlay(alignment: .bottomTrailing) {
+            Text(verbatim: "\(caption.count)/\(DiaryPhoto.captionLimit)")
+                .font(.whisperCaption)
+                .foregroundStyle(Color.whisperTextSecondary.opacity(0.7))
+                .opacity(isCaptionFocused ? 1 : 0)
+                .accessibilityHidden(true)
+        }
+        .animation(.easeOut(duration: 0.2), value: isCaptionFocused)
         .onChange(of: caption) { _, value in
             // One line, never longer than the limit. Return finishes editing; pasted line breaks become spaces.
             if value.hasSuffix("\n") { isCaptionFocused = false }
@@ -554,6 +594,12 @@ struct DiaryPhotoViewer: View {
             if line != value { caption = line; return }
             onCaptionChange?(DiaryPhoto.normalizedCaption(line))
         }
+    }
+}
+
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
     }
 }
 
