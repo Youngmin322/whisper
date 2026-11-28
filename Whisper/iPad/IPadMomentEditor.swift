@@ -14,6 +14,7 @@ struct IPadMomentEditor: View {
     @State private var isBodyFocused = false
     @FocusState private var isTitleFocused: Bool
     @State private var isPhotoPickerPresented = false
+    @State private var isCameraPresented = false
     @State private var isEmotionPickerPresented = false
     @State private var selectedPhoto: DiaryPhoto?
     @State private var photoInsertionOffset: Int
@@ -68,17 +69,17 @@ struct IPadMomentEditor: View {
                 }
             }
             .background(Color.whisperBackground)
-            .navigationTitle(isEditingExisting ? "순간 수정" : isRecovering ? "순간 복구" : "순간 남기기")
+            .navigationTitle(isEditingExisting ? String(localized: "순간 수정", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : isRecovering ? String(localized: "순간 복구", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "순간 남기기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(action: close) { Image(systemName: "xmark") }
-                        .accessibilityLabel("작성 화면 닫기")
-                        .accessibilityHint("작성 중인 초안을 보관해요.")
+                        .accessibilityLabel(String(localized: "작성 화면 닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityHint(String(localized: "작성 중인 초안을 보관해요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                         .accessibilityIdentifier("record.closeButton")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isRecovering ? "새 순간으로 저장" : "저장", action: save)
+                    Button(isRecovering ? String(localized: "새 순간으로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
                         .buttonStyle(.borderedProminent)
                         .tint(Color.whisperAccent)
                         .disabled(!canSave)
@@ -103,6 +104,7 @@ struct IPadMomentEditor: View {
         .photosPicker(isPresented: $isPhotoPickerPresented, selection: Binding(
             get: { photoLoader.selectedItems }, set: { photoLoader.select($0) }
         ), selectionBehavior: .ordered, matching: .images)
+        .cameraCapture(isPresented: $isCameraPresented, loader: photoLoader)
         .onAppear { persistDraft() }
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: photoLoader.completedImport) { _, _ in applyPendingPhotos() }
@@ -111,17 +113,17 @@ struct IPadMomentEditor: View {
             persistDraft()
             photoLoader.cancelLoading()
         }
-        .alert("초안을 보관할 수 없어요", isPresented: $isDraftErrorPresented) {
-            Button("확인", role: .cancel) {}
-        } message: { Text("작성한 내용은 화면에 남아 있어요. 임시 저장을 다시 시도해 주세요.") }
-        .alert("기록을 저장할 수 없어요", isPresented: $isSaveErrorPresented) {
-            Button("다시 시도", action: save)
-            Button("계속 작성", role: .cancel) {}
-        } message: { Text("작성한 내용은 그대로 두었어요. 잠시 후 다시 시도해 주세요.") }
-        .alert("사진을 불러올 수 없어요", isPresented: Binding(
+        .alert(String(localized: "초안을 보관할 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: $isDraftErrorPresented) {
+            Button(String(localized: "확인", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .cancel) {}
+        } message: { Text(String(localized: "작성한 내용은 화면에 남아 있어요. 임시 저장을 다시 시도해 주세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) }
+        .alert(String(localized: "기록을 저장할 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: $isSaveErrorPresented) {
+            Button(String(localized: "다시 시도", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
+            Button(String(localized: "계속 작성", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .cancel) {}
+        } message: { Text(String(localized: "작성한 내용은 그대로 두었어요. 잠시 후 다시 시도해 주세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) }
+        .alert(String(localized: "사진을 불러올 수 없어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), isPresented: Binding(
             get: { photoLoader.errorMessage != nil }, set: { if !$0 { photoLoader.dismissError() } }
-        )) { Button("확인", role: .cancel) { photoLoader.dismissError() } }
-        message: { Text(photoLoader.errorMessage ?? "다른 사진으로 다시 시도해 주세요.") }
+        )) { Button(String(localized: "확인", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .cancel) { photoLoader.dismissError() } }
+        message: { Text(photoLoader.errorMessage ?? String(localized: "다른 사진으로 다시 시도해 주세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) }
     }
 
     private func writingContent(showsEmotionMenu: Bool) -> some View {
@@ -138,7 +140,7 @@ struct IPadMomentEditor: View {
                         isTitleFocused = false
                         isEmotionPickerPresented = true
                     } label: {
-                        Label(draft.emotion ?? "감정 고르기", systemImage: "chevron.down")
+                        Label(WhisperEmotion.displayName(for: draft.emotion) ?? String(localized: "감정 고르기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "chevron.down")
                             .font(.whisperControl)
                             .frame(minHeight: 44)
                     }
@@ -146,11 +148,11 @@ struct IPadMomentEditor: View {
                 }
             }
             if isRecovering {
-                Text("원본 순간이 삭제되었어요. 이 초안은 오늘의 새 순간으로 저장할 수 있어요.")
+                Text(String(localized: "원본 순간이 삭제되었어요. 이 초안은 오늘의 새 순간으로 저장할 수 있어요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                     .font(.whisperBody)
             }
             WritingDraftErrorView(message: recordStore.writingDraftStore.errorMessage) { persistDraft() }
-            TextField("이 순간의 제목 · 선택 사항", text: $draft.title, axis: .vertical)
+            TextField(String(localized: "이 순간의 제목 · 선택 사항", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), text: $draft.title, axis: .vertical)
                 .font(.whisperHandwriting(28))
                 .focused($isTitleFocused)
                 .accessibilityIdentifier("record.titleField")
@@ -158,7 +160,8 @@ struct IPadMomentEditor: View {
             DiaryTextView(document: Binding(get: { draft.diaryDocument }, set: {
                 draft.setDiaryDocument($0)
             }), isFocused: $isBodyFocused, minimumHeight: 300,
-                placeholder: "기억하고 싶은 순간을 적어보세요.", accessibilityIdentifier: "record.contentField",
+                placeholder: String(localized: "기억하고 싶은 순간을 적어보세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), accessibilityIdentifier: "record.contentField",
+                editorAccessibilityLabel: String(localized: "순간 본문", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale),
                 onSelectionChange: { photoInsertionOffset = $0 }, onPhotoTap: { selectedPhoto = $0 })
                 .disabled(draft.emotion == nil)
             if draft.content.count >= RecordDraft.contentLimit - 100 {
@@ -167,7 +170,7 @@ struct IPadMomentEditor: View {
                     .foregroundStyle(draft.content.count > RecordDraft.contentLimit ? .red : Color.whisperTextSecondary)
             }
             if draft.content.count > RecordDraft.contentLimit {
-                Text("최대 1,000자까지 저장할 수 있어요. 내용을 줄여 주세요.")
+                Text(String(localized: "최대 1,000자까지 저장할 수 있어요. 내용을 줄여 주세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                     .font(.whisperCaption).foregroundStyle(.red)
             }
         }
@@ -176,19 +179,26 @@ struct IPadMomentEditor: View {
 
     private var accessories: some View {
         HStack(spacing: WhisperSpacing.large) {
-            Button {
-                isBodyFocused = false
-                isTitleFocused = false
-                isPhotoPickerPresented = true
-            } label: {
+            PhotoSourceMenu(
+                onLibrary: {
+                    isBodyFocused = false
+                    isTitleFocused = false
+                    isPhotoPickerPresented = true
+                },
+                onCamera: {
+                    isBodyFocused = false
+                    isTitleFocused = false
+                    isCameraPresented = true
+                }
+            ) {
                 if photoLoader.isLoading { ProgressView() }
-                else { Label("사진 추가", systemImage: "photo") }
+                else { Label(String(localized: "사진 추가", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "photo") }
             }
             .disabled(draft.emotion == nil || photoLoader.isLoading)
             .accessibilityIdentifier("record.photoButton")
-            .accessibilityValue("\(draft.diaryDocument.photos.count)장 첨부됨")
+            .accessibilityValue(String(localized: "\(draft.diaryDocument.photos.count)장 첨부됨", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
             if draft.photoData != nil {
-                Button("사진 모두 삭제", systemImage: "trash", role: .destructive) { draft.removeAllPhotos() }
+                Button(String(localized: "사진 모두 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), systemImage: "trash", role: .destructive) { draft.removeAllPhotos() }
                     .labelStyle(.iconOnly)
             }
             Spacer(minLength: 0)
@@ -196,7 +206,7 @@ struct IPadMomentEditor: View {
                 Button { isBodyFocused = false; isTitleFocused = false } label: {
                     Image(systemName: "keyboard.chevron.compact.down")
                 }
-                .accessibilityLabel("키보드 내리기")
+                .accessibilityLabel(String(localized: "키보드 내리기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                 .accessibilityIdentifier("record.dismissKeyboardButton")
             }
         }
