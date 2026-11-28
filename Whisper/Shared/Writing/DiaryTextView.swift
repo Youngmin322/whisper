@@ -45,6 +45,19 @@ enum DiaryPhotoRenderer {
         String(localized: "눌러서 한 줄 남기기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
     }
 
+    /// The paper's slight tilt, shared with the caption field laid over it.
+    static let tilt: CGFloat = -.pi / 180
+
+    /// Where the caption line sits on a paper rendered at `width`, relative to the image center before the tilt.
+    static func captionLayout(width: CGFloat) -> (center: CGPoint, size: CGSize) {
+        let photoWidth = width * 0.88 - 16
+        let sheetHeight = photoWidth * 0.75 + 16 + 29
+        // Between the photo and the paper's lower edge, keeping clear of both.
+        let top = -sheetHeight / 2 + 8 + photoWidth * 0.75 + 3
+        let bottom = sheetHeight / 2 - 4
+        return (CGPoint(x: 0, y: (top + bottom) / 2), CGSize(width: photoWidth, height: bottom - top))
+    }
+
     static func render(_ photo: DiaryPhoto, width: CGFloat, showsCaptionHint: Bool = false) -> UIImage? {
         guard let data = photo.data, let image = UIImage(data: data), width > 40 else { return nil }
         let sheetWidth = width * 0.88
@@ -57,7 +70,7 @@ enum DiaryPhotoRenderer {
         return UIGraphicsImageRenderer(size: size).image { renderer in
             let context = renderer.cgContext
             context.translateBy(x: size.width / 2, y: size.height / 2)
-            context.rotate(by: -.pi / 180)
+            context.rotate(by: tilt)
             let sheet = CGRect(x: -sheetWidth / 2, y: -sheetHeight / 2, width: sheetWidth, height: sheetHeight)
             context.setShadow(offset: CGSize(width: 1, height: 3), blur: 6,
                               color: UIColor.brown.withAlphaComponent(0.09).cgColor)
@@ -294,7 +307,7 @@ struct DiaryTextView: UIViewRepresentable {
         return UIFontMetrics(forTextStyle: .body).scaledFont(for: base, compatibleWith: UITraitCollection(preferredContentSizeCategory: categories[dynamicTypeSize] ?? .large))
     }
 
-    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UITextFieldDelegate {
         var owner: DiaryTextView
         private var lastDocument: DiaryDocument?
         private var lastWidth: CGFloat = 0
@@ -408,20 +421,94 @@ struct DiaryTextView: UIViewRepresentable {
 
         @objc func photoTapped(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? UITextView,
-                  let photo = photo(at: gesture.location(in: view), in: view) else { return }
-            owner.onPhotoTap(photo)
+                  let (photo, frame) = photo(at: gesture.location(in: view), in: view) else { return }
+            if owner.isEditable, captionRect(in: frame).contains(gesture.location(in: view)) {
+                beginCaption(for: photo, frame: frame, in: view)
+            } else {
+                owner.onPhotoTap(photo)
+            }
         }
 
-        private func photo(at location: CGPoint, in view: UITextView) -> DiaryPhoto? {
+        /// The photo under `location` and where its paper is drawn, in the text view's coordinates.
+        private func photo(at location: CGPoint, in view: UITextView) -> (DiaryPhoto, CGRect)? {
             var point = location
             point.x -= view.textContainerInset.left
             point.y -= view.textContainerInset.top
-            let index = view.layoutManager.characterIndex(for: point, in: view.textContainer, fractionOfDistanceBetweenInsertionPoints: nil)
+            let layout = view.layoutManager
+            let index = layout.characterIndex(for: point, in: view.textContainer, fractionOfDistanceBetweenInsertionPoints: nil)
             guard index < view.attributedText.length,
                   let attachment = view.attributedText.attribute(.attachment, at: index, effectiveRange: nil) as? DiaryPhotoAttachment else { return nil }
-            let glyphs = view.layoutManager.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
-            guard view.layoutManager.boundingRect(forGlyphRange: glyphs, in: view.textContainer).contains(point) else { return nil }
-            return attachment.photo
+            let glyphs = layout.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
+            let glyphRect = layout.boundingRect(forGlyphRange: glyphs, in: view.textContainer)
+            guard glyphRect.contains(point) else { return nil }
+            let frame = CGRect(x: glyphRect.minX + view.textContainerInset.left, y: glyphRect.minY + view.textContainerInset.top,
+                               width: attachment.bounds.width, height: attachment.bounds.height)
+            return (attachment.photo, frame)
+        }
+
+        private func captionRect(in frame: CGRect) -> CGRect {
+            let layout = DiaryPhotoRenderer.captionLayout(width: frame.width)
+            return CGRect(x: frame.midX + layout.center.x - layout.size.width / 2,
+                          y: frame.midY + layout.center.y - layout.size.height / 2,
+                          width: layout.size.width, height: layout.size.height)
+        }
+
+        // MARK: Writing a caption in place
+
+        private weak var captionField: UITextField?
+        private var captionPhotoID: UUID?
+
+        /// Lays a borderless field over the photo's caption line, so the line is written right where it will stay.
+        private func beginCaption(for photo: DiaryPhoto, frame: CGRect, in view: UITextView) {
+            captionField?.removeFromSuperview()
+            let layout = DiaryPhotoRenderer.captionLayout(width: frame.width)
+            let tilt = DiaryPhotoRenderer.tilt
+            let field = UITextField()
+            field.bounds = CGRect(origin: .zero, size: layout.size)
+            // The paper is tilted around the image center, so the line's center moves with it.
+            field.center = CGPoint(x: frame.midX + layout.center.x * cos(tilt) - layout.center.y * sin(tilt),
+                                   y: frame.midY + layout.center.x * sin(tilt) + layout.center.y * cos(tilt))
+            field.transform = CGAffineTransform(rotationAngle: tilt)
+            field.backgroundColor = UIColor(Color.whisperSurfaceDefault)
+            field.font = UIFont(name: WhisperTypography.handwritingFontName, size: 17) ?? .systemFont(ofSize: 17)
+            field.textColor = UIColor(Color.whisperTextPrimary)
+            field.tintColor = UIColor(Color.whisperAccentText)
+            field.textAlignment = .center
+            field.text = DiaryPhoto.normalizedCaption(photo.caption)
+            field.attributedPlaceholder = NSAttributedString(string: String(localized: "이 사진에 남길 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale),
+                                                             attributes: [.foregroundColor: UIColor(Color.whisperTextSecondary).withAlphaComponent(0.55)])
+            field.returnKeyType = .done
+            field.accessibilityLabel = String(localized: "사진 한 줄", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+            field.accessibilityHint = String(localized: "\(DiaryPhoto.captionLimit)자까지 쓸 수 있어요. 비워 두면 사진만 보여요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)
+            field.accessibilityIdentifier = "diary.captionField"
+            field.delegate = self
+            field.addTarget(self, action: #selector(captionChanged(_:)), for: .editingChanged)
+            view.addSubview(field)
+            captionField = field
+            captionPhotoID = photo.id
+            field.becomeFirstResponder()
+        }
+
+        @objc private func captionChanged(_ field: UITextField) {
+            // Wait for Korean syllables to finish composing before trimming or saving.
+            guard field.markedTextRange == nil, let id = captionPhotoID else { return }
+            let text = String((field.text ?? "").prefix(DiaryPhoto.captionLimit))
+            if text != field.text { field.text = text }
+            var value = owner.document
+            value.setCaption(text, forPhoto: id)
+            guard value != owner.document else { return }
+            owner.document = value
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
+        }
+
+        func textFieldDidEndEditing(_ field: UITextField) {
+            captionChanged(field)
+            field.removeFromSuperview()
+            captionPhotoID = nil
         }
     }
 }
