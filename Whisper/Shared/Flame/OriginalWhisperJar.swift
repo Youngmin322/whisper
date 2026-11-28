@@ -6,6 +6,8 @@ struct OriginalWhisperJar: View {
     let width: CGFloat
     var corkOpenness: CGFloat = 0
     var corkSettle: CGFloat = 0
+    /// Off when the cork is drawn separately, such as lying beside an opened jar.
+    var showsCork = true
 
     private var scale: CGFloat { width / WhisperJarDesign.size.width }
     private var height: CGFloat { width * WhisperJarDesign.heightToWidth }
@@ -26,6 +28,7 @@ struct OriginalWhisperJar: View {
             // The cork sits inside the neck, so the rim is drawn over its lower part.
             Image("WhisperCorkscrew")
                 .resizable()
+                .opacity(showsCork ? 1 : 0)
                 .frame(width: WhisperJarDesign.corkFrame.width * scale,
                        height: WhisperJarDesign.corkFrame.height * scale)
                 .rotationEffect(.degrees(Double(corkOpenness) * 22))

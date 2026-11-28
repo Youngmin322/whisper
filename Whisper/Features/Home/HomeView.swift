@@ -27,6 +27,7 @@ struct HomeView: View {
     @State private var isResumedJournalPresented = false
     @State private var resumedMomentDraft: RecordDraft?
     @State private var isResumedMomentPresented = false
+    @State private var goodDayRequest: GoodDayRequest?
 
     var body: some View {
         FlameHomeScreen(
@@ -34,6 +35,7 @@ struct HomeView: View {
             records: todayMoments,
             recordStore: recordStore,
             isRecording: isQuickRecordPresented || isCandidatePresented,
+            goodDayRequest: goodDayRequest,
             onAddMoment: openMoment,
             onOpenCollection: onOpenCollection
         )
@@ -200,6 +202,8 @@ struct HomeView: View {
         }
 
         recordDraft = RecordDraft()
+        // A hard feeling may bring the "open a good day?" note once the sheet is gone.
+        if DayJarEmotion.isHard(savedRecord.emotion) { goodDayRequest = GoodDayRequest(emotion: savedRecord.emotion) }
         analyzeSavedRecord(
             savedRecord,
             title: title,

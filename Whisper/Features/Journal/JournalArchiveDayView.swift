@@ -3,11 +3,25 @@ import SwiftUI
 struct JournalArchiveDayView: View {
     let day: JournalDay
     let recordStore: RecordStore
+    /// Opened from a jar: the opened jar sits on top and ✕ closes it.
+    var opensJar = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var jar: DayJar? {
+        guard opensJar else { return nil }
+        return DayJarShelf.jars(records: recordStore.records, journals: recordStore.journals, calendar: day.calendar)
+            .first { $0.day.key == day.key }
+    }
 
     var body: some View {
         let entry = JournalArchiveIndex(records: recordStore.records, journals: recordStore.journals,
                                         calendar: day.calendar).entry(for: day.key)
+        let jar = jar
         ScrollView {
+            if let jar {
+                JarOpenHeader(jar: jar, recordStore: recordStore)
+                    .padding(.top, WhisperSpacing.small)
+            }
             VStack(alignment: .leading, spacing: WhisperSpacing.xLarge) {
                 Text(day.fullDescription)
                     .font(.whisperHandwriting(24))
@@ -54,9 +68,19 @@ struct JournalArchiveDayView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.whisperBackground)
-        .navigationTitle(String(localized: "날짜별 기록", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+        .navigationTitle(jar == nil ? String(localized: "날짜별 기록", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .navigationBarBackButtonHidden(jar != nil)
+        .toolbar {
+            if jar != nil {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel(String(localized: "병 닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityIdentifier("jar.closeButton")
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             if let entry, entry.hasUncollectedMoments {
                 NavigationLink {

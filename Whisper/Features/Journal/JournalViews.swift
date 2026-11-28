@@ -12,6 +12,10 @@ struct JournalEditorView: View {
     @State private var isBodyFocused = false
     @State private var selectedPhoto: DiaryPhoto?
     @State private var recoveryDate: Date
+    /// Called once the diary is saved; the home screen then seals the day in its jar.
+    private var savedAction: ((DailyJournal) -> Void)?
+    /// A flame shown open in the row when the editor appears (screenshots, previews).
+    private var initialFlameID: UUID?
 
     init(date: Date, recordStore: RecordStore) {
         self.init(day: JournalDay(date: date), recordStore: recordStore)
@@ -43,9 +47,31 @@ struct JournalEditorView: View {
             documents: Dictionary(uniqueKeysWithValues: moments.map { ($0.id, recordStore.diaryDocument(for: $0)) })))
     }
 
+    /// Runs `action` after the diary is saved, before the editor closes.
+    func onSaved(_ action: @escaping (DailyJournal) -> Void) -> Self {
+        var copy = self
+        copy.savedAction = action
+        return copy
+    }
+
+    func selectingFlame(_ id: UUID?) -> Self {
+        var copy = self
+        copy.initialFlameID = id
+        return copy
+    }
+
+    /// The day's flames stay on top while the diary is written.
+    private var dayFlames: [WhisperRecord] {
+        draft.sourceRecordIDs.compactMap { recordStore.record(withID: $0) }.sorted { $0.createdAt < $1.createdAt }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if !dayFlames.isEmpty {
+                    DayFlameRow(records: dayFlames, calendar: draft.day.calendar, selectedID: initialFlameID)
+                        .padding(.horizontal, -12)
+                }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top) {
                         Text(draft.day.fullDescription)
@@ -89,8 +115,16 @@ struct JournalEditorView: View {
                    placeholder: String(localized: "오늘을 돌아보며 적어보세요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale),
                    accessibilityIdentifier: "journal.bodyField",
                    onPhotoTap: { selectedPhoto = $0 })
+                // The flame row above already shows these moments, so their list stays folded.
                 DiarySourcesView(ids: draft.sourceRecordIDs, recordStore: recordStore)
                     .padding(.top, 18)
+                if !dayFlames.isEmpty {
+                    Text(String(localized: "불꽃은 정리하는 동안 위에 그대로 있어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .font(.whisperCaption)
+                        .foregroundStyle(Color.whisperTextSecondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                }
             }
             .padding(.horizontal, 30)
             .padding(.top, 18)
@@ -114,11 +148,11 @@ struct JournalEditorView: View {
                 .accessibilityIdentifier("journal.discardDraftButton")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
+                Button(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "다 썼어요", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), action: save)
                     .font(.whisperAction)
                     .tint(Color.whisperAccent)
                     .disabled(draft.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityLabel(isOriginalDeleted ? String(localized: "새 일기로 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale) : String(localized: "일기 저장", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                    .accessibilityHint(String(localized: "일기를 저장하고 오늘을 병에 담아요.", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                     .accessibilityIdentifier("journal.saveButton")
             }
 
@@ -167,11 +201,13 @@ struct JournalEditorView: View {
 
     private func save() {
         let recoveryDay = isOriginalDeleted ? JournalDay(date: recoveryDate, calendar: draft.day.calendar) : nil
-        guard recordStore.saveJournalDraft(draft, recoveringDeletedJournalOn: recoveryDay) != nil else {
+        guard let saved = recordStore.saveJournalDraft(draft, recoveringDeletedJournalOn: recoveryDay) else {
             isSaveErrorPresented = true
             return
         }
         didFinish = true
+        // Before closing, in the same update, so the home screen still has the flames to seal.
+        savedAction?(saved)
         dismiss()
     }
 }

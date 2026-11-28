@@ -6,6 +6,12 @@ struct TodayFlameField: View {
     let onSelect: (UUID) -> Void
     var reduceMotionOverride: Bool? = nil
     var isPaused = false
+    /// While a day is sealed, the sealing draws the flames; the field only keeps their places.
+    var hidesFlames = false
+    /// Each change asks for every flame's place, reported in `positionSpace`.
+    var positionRequest: UUID? = nil
+    var positionSpace: NamedCoordinateSpace = .named("home")
+    var onPositions: ([UUID: CGPoint]) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +28,7 @@ struct TodayFlameField: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: nil,
-                                paused: reduceMotion || isPaused || !isVisible || scenePhase != .active)) { timeline in
+                                paused: reduceMotion || isPaused || hidesFlames || !isVisible || scenePhase != .active)) { timeline in
             GeometryReader { geometry in
                 let now = timeline.date.timeIntervalSinceReferenceDate
                 let motionTime = collectionStartedAt?.timeIntervalSinceReferenceDate ?? now
@@ -63,8 +69,9 @@ struct TodayFlameField: View {
                             .position(point)
                             // Flames lower on the field stand in front.
                             .zIndex(Double(point.y))
-                            .opacity(flight?.opacity ?? 1)
-                            .disabled(collectionStartedAt != nil)
+                            .opacity(hidesFlames ? 0 : flight?.opacity ?? 1)
+                            .disabled(collectionStartedAt != nil || hidesFlames)
+                            .accessibilityHidden(hidesFlames)
                             .accessibilityLabel(String(localized: "\(WhisperEmotion.displayName(for: record.emotion) ?? String(localized: "감정 미선택", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) 불꽃, \(record.content), 순간 열기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                             .accessibilityIdentifier("home.flame.\(record.id.uuidString)")
                         }
@@ -92,6 +99,19 @@ struct TodayFlameField: View {
                                               size: geometry.size)
                     updatePlayback()
                 }
+                .onChange(of: positionRequest) { _, request in
+                    guard request != nil else { return }
+                    let origin = geometry.frame(in: positionSpace).origin
+                    let time = Date.now.timeIntervalSinceReferenceDate
+                    var positions: [UUID: CGPoint] = [:]
+                    for record in records {
+                        if let pose = motion.pose(for: record.id, at: time, size: geometry.size, reduceMotion: reduceMotion) {
+                            positions[record.id] = CGPoint(x: origin.x + pose.groundPosition.x,
+                                                           y: origin.y + pose.groundPosition.y - pose.lift)
+                        }
+                    }
+                    onPositions(positions)
+                }
                 .onAppear {
                     isVisible = true
                     updatePlayback()
@@ -107,11 +127,12 @@ struct TodayFlameField: View {
         .onChange(of: isPaused) { _, _ in updatePlayback() }
         .onChange(of: scenePhase) { _, _ in updatePlayback() }
         .onChange(of: collectionStartedAt) { _, _ in updatePlayback() }
+        .onChange(of: hidesFlames) { _, _ in updatePlayback() }
     }
 
     private func updatePlayback() {
         let time = Date.now.timeIntervalSinceReferenceDate
-        if isVisible && !isPaused && !reduceMotion && scenePhase == .active && collectionStartedAt == nil {
+        if isVisible && !isPaused && !hidesFlames && !reduceMotion && scenePhase == .active && collectionStartedAt == nil {
             motion.resume(at: time)
         } else {
             motion.pause(at: collectionStartedAt?.timeIntervalSinceReferenceDate ?? time)

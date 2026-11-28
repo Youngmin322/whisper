@@ -2,6 +2,8 @@ import SwiftUI
 
 struct JournalShelfView: View {
     let recordStore: RecordStore
+    /// Shown inside the shelf, which owns the title and toolbar.
+    var isEmbedded = false
 
     @State private var displayedMonth = JournalCalendar.calendar.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDay: JournalDay?
@@ -12,6 +14,9 @@ struct JournalShelfView: View {
     var body: some View {
         let index = JournalArchiveIndex(records: recordStore.records, journals: recordStore.journals,
                                         calendar: JournalCalendar.calendar)
+        let jars = Dictionary(DayJarShelf.jars(records: recordStore.records, journals: recordStore.journals,
+                                               calendar: JournalCalendar.calendar).map { ($0.day.key, $0) },
+                              uniquingKeysWith: { first, _ in first })
         let monthEntries = index.days.filter {
             JournalCalendar.calendar.isDate($0.day.date, equalTo: displayedMonth, toGranularity: .month)
         }
@@ -21,7 +26,7 @@ struct JournalShelfView: View {
                 weekdayHeader
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(JournalCalendar.days(in: displayedMonth)) { day in
-                        calendarCell(for: day, index: index)
+                        calendarCell(for: day, index: index, jars: jars)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -34,11 +39,10 @@ struct JournalShelfView: View {
             .padding(.bottom, 48)
         }
         .background(Color.whisperBackground.ignoresSafeArea())
-        .navigationTitle(String(localized: "보관함", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .modifier(StandaloneArchiveChrome(isEmbedded: isEmbedded))
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            if !isEmbedded {
+                ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     JournalMemorySearchView(recordStore: recordStore)
                 } label: {
@@ -46,6 +50,7 @@ struct JournalShelfView: View {
                 }
                 .accessibilityLabel(String(localized: "기억 찾기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
                 .accessibilityIdentifier("archive.searchButton")
+                }
             }
         }
         .navigationDestination(isPresented: $isDayPresented) {
@@ -84,7 +89,7 @@ struct JournalShelfView: View {
     }
 
     @ViewBuilder
-    private func calendarCell(for day: JournalCalendarDay, index: JournalArchiveIndex) -> some View {
+    private func calendarCell(for day: JournalCalendarDay, index: JournalArchiveIndex, jars: [String: DayJar]) -> some View {
         if let date = day.date {
             let targetDay = JournalDay(date: date, calendar: JournalCalendar.calendar)
             let entry = index.entry(for: targetDay.key)
@@ -100,7 +105,10 @@ struct JournalShelfView: View {
                     Group {
                         if let entry {
                             HStack(alignment: .center, spacing: 0) {
-                                if let journal = entry.journals.first {
+                                if let jar = jars[targetDay.key] {
+                                    // The same jar as on the shelf, small and still.
+                                    DayJarView(flames: jar.flames, width: entry.hasUncollectedMoments ? 26 : 28)
+                                } else if let journal = entry.journals.first {
                                     FlameBottle(emotion: journal.emotion, width: entry.hasUncollectedMoments ? 26 : 28)
                                 }
                                 if let moment = entry.uncollectedMoments.last {
@@ -169,6 +177,22 @@ struct JournalShelfView: View {
     private func changeMonth(by offset: Int) {
         guard let next = JournalCalendar.calendar.date(byAdding: .month, value: offset, to: displayedMonth) else { return }
         withAnimation(.easeInOut(duration: 0.2)) { displayedMonth = next }
+    }
+}
+
+/// The calendar's own title and bar when it stands alone; inside the shelf, the shelf keeps them.
+private struct StandaloneArchiveChrome: ViewModifier {
+    let isEmbedded: Bool
+
+    func body(content: Content) -> some View {
+        if isEmbedded {
+            content
+        } else {
+            content
+                .navigationTitle(String(localized: "보관함", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+        }
     }
 }
 
