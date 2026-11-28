@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7B4C1A010000000000000003 /* KarrotListKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7B4C1A010000000000000002 /* KarrotListKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		4A000001000000000000000A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -52,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7B4C1A010000000000000003 /* KarrotListKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,6 +116,7 @@
 			);
 			name = Whisper;
 			packageProductDependencies = (
+				7B4C1A010000000000000002 /* KarrotListKit */,
 			);
 			productName = Whisper;
 			productReference = 1D97B5A4302AB12500C4F5E8 /* Whisper.app */;
@@ -169,6 +175,7 @@
 			mainGroup = 1D97B59B302AB12500C4F5E8;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				7B4C1A010000000000000001 /* XCRemoteSwiftPackageReference "KarrotListKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1D97B5A5302AB12500C4F5E8 /* Products */;
@@ -512,6 +519,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCRemoteSwiftPackageReference section */
+		7B4C1A010000000000000001 /* XCRemoteSwiftPackageReference "KarrotListKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/daangn/KarrotListKit";
+			requirement = {
+				kind = exactVersion;
+				version = 4.7.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7B4C1A010000000000000002 /* KarrotListKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B4C1A010000000000000001 /* XCRemoteSwiftPackageReference "KarrotListKit" */;
+			productName = KarrotListKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1D97B59C302AB12500C4F5E8 /* Project object */;
 }
