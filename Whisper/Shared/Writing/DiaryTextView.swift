@@ -471,9 +471,22 @@ struct DiaryPhotoViewer: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(String(localized: "닫기", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale)) { dismiss() } }
                 if let onDelete {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "사진 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale), role: .destructive) { onDelete(); dismiss() }
-                            .accessibilityIdentifier("photo.deleteButton")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .destructive) { onDelete(); dismiss() } label: {
+                            Image(systemName: "trash")
+                        }
+                        .accessibilityLabel(String(localized: "사진 삭제", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityIdentifier("photo.deleteButton")
+                    }
+                }
+                // The caption is saved as it is typed, so the check only finishes and closes.
+                if onCaptionChange != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { isCaptionFocused = false; dismiss() } label: {
+                            Image(systemName: "checkmark")
+                        }
+                        .accessibilityLabel(String(localized: "완료", bundle: WhisperLocalization.bundle, locale: WhisperLocalization.locale))
+                        .accessibilityIdentifier("photo.doneButton")
                     }
                 }
             }
